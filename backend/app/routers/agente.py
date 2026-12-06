@@ -50,7 +50,9 @@ def crear_modelo() -> ModeloGemini | None:
     if not clave:
         return None
     limites = limites_del_agente()
-    return ModeloGemini(limites["modelo"], clave, limites["timeout_modelo"])
+    return ModeloGemini(
+        limites["modelo"], clave, limites["timeout_modelo"], limites.get("modelos_respaldo", [])
+    )
 
 
 def modelo_del_agente(request: Request) -> ModeloDeLenguaje:

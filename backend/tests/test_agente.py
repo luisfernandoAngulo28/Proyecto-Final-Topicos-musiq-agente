@@ -41,7 +41,7 @@ class ModeloSimulado:
 
     def clasificar(self, instrucciones, texto, esquema):
         if self.falla:
-            raise ModeloNoDisponibleError("cuota agotada")
+            raise ModeloNoDisponibleError("sin respuesta", cuota_agotada=self.falla == "cuota")
         return {"ruta": self.ruta, "motivo": "prueba"}
 
     def sesion(self, instrucciones, herramientas, mensajes):
@@ -192,6 +192,14 @@ def test_modelo_caido_responde_sin_romper(limites):
 
     assert (resultado["ruta"], resultado["accion"]) == (None, "error")
     assert resultado["respuesta"] == agente.MODELO_CAIDO
+
+
+def test_cuota_agotada_lo_dice_al_usuario(limites):
+    resultado = agente.atender(usuario("la de la gasolina"), ModeloSimulado(falla="cuota"),
+                               ServicioSimulado(), limites)
+
+    assert resultado["respuesta"] == agente.CUOTA_AGOTADA
+    assert resultado["pasos"][0]["cuota_agotada"] is True
 
 
 def test_ruta_desconocida_se_trata_como_fuera_de_alcance(limites):

@@ -71,6 +71,10 @@ api:
 
 agente:                      # proyecto final: backend/app/agente/
   modelo: gemini-3.8-flash   # Google AI Studio; tiene nivel gratuito (gemini-4-neon no)
+  modelos_respaldo:          # si el anterior agotó su cuota diaria (429), se usa el siguiente
+    - gemini-3.7-flash
+    - gemini-3.5-flash-lite
+    - gemini-3.1-flash-lite
   max_herramientas: 3        # llamadas a herramientas por pedido; luego responde con lo que tiene
   max_mensajes: 10           # turnos de la conversación que recibe
   max_caracteres: 1000       # por mensaje

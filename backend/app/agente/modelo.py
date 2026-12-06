@@ -5,6 +5,7 @@ simulado, así que no gastan cuota ni necesitan clave.
 """
 
 import json
+import time
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
@@ -14,6 +15,10 @@ from google.genai import errors, types
 
 class ModeloNoDisponibleError(Exception):
     """El modelo de lenguaje no respondió: clave inválida, cuota agotada, red o tiempo."""
+
+    def __init__(self, mensaje: str, cuota_agotada: bool = False):
+        super().__init__(mensaje)
+        self.cuota_agotada = cuota_agotada
 
 
 @dataclass
@@ -101,8 +106,18 @@ class SesionGemini:
 class ModeloGemini:
     """Gemini de Google AI Studio, con la clave de GEMINI_API_KEY."""
 
-    def __init__(self, nombre: str, api_key: str, timeout_segundos: float):
+    # Segundos que se deja de usar un modelo que falló, para no esperarlo en cada pedido.
+    PAUSA_CAIDO = 300
+    PAUSA_CUOTA = 3600
+
+    def __init__(
+        self, nombre: str, api_key: str, timeout_segundos: float, respaldo: list[str] = ()
+    ):
+        # En el nivel gratuito cada modelo tiene su propia cuota diaria: si uno responde 429
+        # o está caído (5xx), se prueba el siguiente. `nombre` dice cuál respondió el último pedido.
+        self.modelos = [nombre, *respaldo]
         self.nombre = nombre
+        self._pausado_hasta: dict[str, float] = {}
         self._cliente = genai.Client(
             api_key=api_key,
             http_options=types.HttpOptions(
@@ -113,15 +128,41 @@ class ModeloGemini:
             ),
         )
 
+    def _candidatos(self) -> list[str]:
+        """Los modelos en orden, sin los pausados; si todos lo están, se vuelven a probar."""
+        ahora = time.monotonic()
+        disponibles = [m for m in self.modelos if self._pausado_hasta.get(m, 0) <= ahora]
+        return disponibles or list(self.modelos)
+
+    def _pausar(self, modelo: str, segundos: float) -> None:
+        self._pausado_hasta[modelo] = time.monotonic() + segundos
+
     def generar(self, contenidos, config: types.GenerateContentConfig):
-        try:
-            return self._cliente.models.generate_content(
-                model=self.nombre, contents=contenidos, config=config
-            )
-        except errors.APIError as e:
-            raise ModeloNoDisponibleError(f"Gemini respondió {e.code}: {e.message}") from e
-        except Exception as e:  # red, tiempo de espera o respuesta inesperada
-            raise ModeloNoDisponibleError(f"No se pudo consultar a Gemini: {e}") from e
+        candidatos = self._candidatos()
+        for i, modelo in enumerate(candidatos):
+            ultimo = i + 1 == len(candidatos)
+            try:
+                respuesta = self._cliente.models.generate_content(
+                    model=modelo, contents=contenidos, config=config
+                )
+            except errors.APIError as e:
+                # 429: cuota agotada. 5xx: el modelo no responde, por ejemplo 504 cuando
+                # Gemini se queda sin tiempo. En ambos casos otro modelo puede responder.
+                if e.code == 429 or e.code >= 500:
+                    self._pausar(modelo, self.PAUSA_CUOTA if e.code == 429 else self.PAUSA_CAIDO)
+                    if not ultimo:
+                        continue
+                raise ModeloNoDisponibleError(
+                    f"Gemini ({modelo}) respondió {e.code}: {e.message}",
+                    cuota_agotada=e.code == 429,
+                ) from e
+            except Exception as e:  # red, tiempo de espera o respuesta inesperada
+                self._pausar(modelo, self.PAUSA_CAIDO)
+                if not ultimo:
+                    continue
+                raise ModeloNoDisponibleError(f"No se pudo consultar a Gemini: {e}") from e
+            self.nombre = modelo
+            return respuesta
 
     def clasificar(self, instrucciones: str, texto: str, esquema: dict) -> dict:
         """Una sola respuesta en JSON con el esquema dado (usada por el router)."""

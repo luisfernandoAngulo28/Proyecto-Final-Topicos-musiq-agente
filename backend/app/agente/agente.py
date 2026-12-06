@@ -77,6 +77,10 @@ MODELO_CAIDO = (
     "El asistente no puede responder ahora porque el modelo de lenguaje no está disponible. "
     "Mientras tanto puedes usar el buscador de la página principal."
 )
+CUOTA_AGOTADA = (
+    "Se agotó por hoy la cuota gratuita del modelo de lenguaje, así que no puedo responder. "
+    "Mientras tanto puedes usar el buscador de la página principal."
+)
 LIMITE_ALCANZADO = (
     "Hice todas las consultas permitidas para este pedido sin un resultado seguro. "
     "¿Puedes escribir otra línea de la canción?"
@@ -131,20 +135,22 @@ def _especialista(
     while True:
         respuesta = sesion.responder()
         if not respuesta.llamadas:
-            registro.paso("decision", accion="responder")
+            registro.paso("decision", accion="responder", modelo=modelo.nombre)
             return _final(registro, ruta, "responder", respuesta.texto or LIMITE_ALCANZADO,
                           resultado=ultimo)
         resultados: list[tuple[Llamada, dict]] = []
         for llamada in respuesta.llamadas:
             if llamada.nombre == PEDIR_INFORMACION.nombre:
                 pregunta = str(llamada.argumentos.get("pregunta") or LIMITE_ALCANZADO)
-                registro.paso("decision", accion="pedir_informacion", pregunta=pregunta)
+                registro.paso("decision", accion="pedir_informacion", pregunta=pregunta,
+                              modelo=modelo.nombre)
                 return _final(registro, ruta, "pedir_informacion", pregunta, resultado=ultimo)
             if usadas >= limites["max_herramientas"]:
                 registro.paso("limite", maximo=limites["max_herramientas"])
                 return _final(registro, ruta, "limite", LIMITE_ALCANZADO, resultado=ultimo)
             usadas += 1
-            registro.paso("decision", accion="herramienta", herramienta=llamada.nombre)
+            registro.paso("decision", accion="herramienta", herramienta=llamada.nombre,
+                          modelo=modelo.nombre)
             resultado = servicio.ejecutar(llamada)
             registro.paso("herramienta", nombre=llamada.nombre, argumentos=llamada.argumentos,
                           resultado=resultado)
@@ -174,8 +180,7 @@ def _atender(mensajes, modelo, servicio, limites, registro) -> dict:
         decision = modelo.clasificar(INSTRUCCIONES_ROUTER, _transcripcion(mensajes),
                                      ESQUEMA_ROUTER)
     except ModeloNoDisponibleError as e:
-        registro.paso("error", origen="modelo", detalle=str(e))
-        return _final(registro, None, "error", MODELO_CAIDO)
+        return _error_del_modelo(registro, None, e)
 
     ruta = decision.get("ruta")
     if ruta not in RUTAS:
@@ -190,5 +195,9 @@ def _atender(mensajes, modelo, servicio, limites, registro) -> dict:
         registro.paso("error", origen="servicio", detalle=str(e))
         return _final(registro, ruta, "error", SERVICIO_CAIDO)
     except ModeloNoDisponibleError as e:
-        registro.paso("error", origen="modelo", detalle=str(e))
-        return _final(registro, ruta, "error", MODELO_CAIDO)
+        return _error_del_modelo(registro, ruta, e)
+
+
+def _error_del_modelo(registro, ruta: str | None, error: ModeloNoDisponibleError) -> dict:
+    registro.paso("error", origen="modelo", detalle=str(error), cuota_agotada=error.cuota_agotada)
+    return _final(registro, ruta, "error", CUOTA_AGOTADA if error.cuota_agotada else MODELO_CAIDO)

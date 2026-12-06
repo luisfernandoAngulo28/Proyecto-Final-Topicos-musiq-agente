@@ -1,7 +1,7 @@
 """Adaptador de Gemini con respuestas construidas con los tipos de google-genai: sin red."""
 
 import pytest
-from google.genai import types
+from google.genai import errors, types
 
 from backend.app.agente.herramientas import IDENTIFICAR
 from backend.app.agente.modelo import Llamada, ModeloGemini, ModeloNoDisponibleError
@@ -92,3 +92,69 @@ def test_un_fallo_de_red_es_un_error_del_modelo(monkeypatch):
     monkeypatch.setattr(modelo._cliente.models, "generate_content", falla)
     with pytest.raises(ModeloNoDisponibleError, match="sin respuesta"):
         modelo.clasificar("router", "hola", {"type": "object"})
+
+
+def cuota_agotada():
+    return errors.ClientError(429, {"error": {"code": 429, "message": "cuota diaria",
+                                              "status": "RESOURCE_EXHAUSTED"}})
+
+
+def test_con_la_cuota_agotada_usa_el_modelo_de_respaldo(monkeypatch):
+    modelo = ModeloGemini("principal", "clave-falsa", 5, respaldo=["respaldo-1", "respaldo-2"])
+    pedidos = []
+
+    def generar(model, contents, config):
+        pedidos.append(model)
+        if model == "principal":
+            raise cuota_agotada()
+        return respuesta_con(types.Part.from_text(text='{"ruta": "catalogo", "motivo": "x"}'))
+
+    monkeypatch.setattr(modelo._cliente.models, "generate_content", generar)
+    assert modelo.clasificar("router", "hola", {"type": "object"})["ruta"] == "catalogo"
+    assert pedidos == ["principal", "respaldo-1"]
+    assert modelo.nombre == "respaldo-1"
+
+
+def test_sin_cuota_en_ningun_modelo_avisa_la_cuota(monkeypatch):
+    modelo = ModeloGemini("principal", "clave-falsa", 5, respaldo=["respaldo-1"])
+
+    def generar(**kwargs):
+        raise cuota_agotada()
+
+    monkeypatch.setattr(modelo._cliente.models, "generate_content", generar)
+    with pytest.raises(ModeloNoDisponibleError) as error:
+        modelo.clasificar("router", "hola", {"type": "object"})
+    assert error.value.cuota_agotada is True
+    assert "respaldo-1" in str(error.value)
+
+
+def test_si_un_modelo_no_responde_usa_el_siguiente(monkeypatch):
+    modelo = ModeloGemini("principal", "clave-falsa", 5, respaldo=["respaldo-1"])
+
+    def generar(model, contents, config):
+        if model == "principal":
+            raise errors.ServerError(504, {"error": {"code": 504, "message": "Deadline expired",
+                                                     "status": "DEADLINE_EXCEEDED"}})
+        return respuesta_con(types.Part.from_text(text='{"ruta": "identificar", "motivo": "x"}'))
+
+    monkeypatch.setattr(modelo._cliente.models, "generate_content", generar)
+    assert modelo.clasificar("router", "hola", {"type": "object"})["ruta"] == "identificar"
+    assert modelo.nombre == "respaldo-1"
+
+
+def test_un_modelo_que_fallo_queda_en_pausa(monkeypatch):
+    modelo = ModeloGemini("principal", "clave-falsa", 5, respaldo=["respaldo-1"])
+    pedidos = []
+
+    def generar(model, contents, config):
+        pedidos.append(model)
+        if model == "principal":
+            raise errors.ServerError(504, {"error": {"code": 504, "message": "Deadline expired",
+                                                     "status": "DEADLINE_EXCEEDED"}})
+        return respuesta_con(types.Part.from_text(text='{"ruta": "catalogo", "motivo": "x"}'))
+
+    monkeypatch.setattr(modelo._cliente.models, "generate_content", generar)
+    modelo.clasificar("router", "hola", {"type": "object"})
+    modelo.clasificar("router", "otra vez", {"type": "object"})
+    # El segundo pedido no vuelve a esperar al modelo que falló.
+    assert pedidos == ["principal", "respaldo-1", "respaldo-1"]
