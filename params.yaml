@@ -70,7 +70,7 @@ api:
   max_kb_archivo: 1024
 
 agente:                      # proyecto final: backend/app/agente/
-  modelo: gemini-4-neon      # modelo de lenguaje de Google AI Studio
+  modelo: gemini-3.8-flash   # Google AI Studio; tiene nivel gratuito (gemini-4-neon no)
   max_herramientas: 3        # llamadas a herramientas por pedido; luego responde con lo que tiene
   max_mensajes: 10           # turnos de la conversación que recibe
   max_caracteres: 1000       # por mensaje
