@@ -76,7 +76,7 @@ agente:                      # proyecto final: backend/app/agente/
   max_caracteres: 1000       # por mensaje
   candidatas: 3              # candidatas del clasificador que ve el modelo
   timeout_modelo: 30         # segundos de espera a Gemini
-  timeout_servicio: 10       # segundos de espera a /api/predict y /api/catalogo
+  timeout_servicio: 20       # segundos de espera a /api/predict; sin Docker, guardar el historial tarda ~10 s
   registro: logs/agente.jsonl
 
 # Canciones que siempre entran al catálogo, antes que las más vistas de Genius: las de la

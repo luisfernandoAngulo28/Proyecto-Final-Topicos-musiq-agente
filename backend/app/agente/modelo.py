@@ -105,7 +105,12 @@ class ModeloGemini:
         self.nombre = nombre
         self._cliente = genai.Client(
             api_key=api_key,
-            http_options=types.HttpOptions(timeout=int(timeout_segundos * 1000)),
+            http_options=types.HttpOptions(
+                timeout=int(timeout_segundos * 1000),
+                # 503 «alta demanda» suele pasar en segundos. 429 (cuota) no se reintenta:
+                # en el nivel gratuito no se libera hasta el minuto o el día siguiente.
+                retry_options=types.HttpRetryOptions(attempts=3, http_status_codes=[500, 503]),
+            ),
         )
 
     def generar(self, contenidos, config: types.GenerateContentConfig):
