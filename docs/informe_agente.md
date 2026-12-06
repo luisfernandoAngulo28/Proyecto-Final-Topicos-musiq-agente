@@ -116,6 +116,7 @@ El modelo de lenguaje decide en dos momentos:
 | Llamadas a herramientas por pedido | 3; al pasarse responde «límite alcanzado» | `agente.max_herramientas` |
 | Espera al modelo y a la API | 30 s y 20 s | `agente.timeout_modelo` y `agente.timeout_servicio` |
 | Reintentos a Gemini | Hasta 3, solo si responde 500 o 503 | `ModeloGemini` en `modelo.py` |
+| Cuota agotada (429) o modelo caído (5xx, tiempo de espera) | Pasa al siguiente modelo de la lista y pausa el que falló (1 h si es cuota, 5 min si está caído); si todos fallan, lo dice al usuario | `agente.modelos_respaldo` y `ModeloGemini` |
 | Validación del fragmento | La del primer parcial: texto vacío, más de 1000 caracteres o menos de 3 palabras | `POST /api/predict` |
 
 **Validación de entrada:** `error_de_los_mensajes` en `agente.py` rechaza con 422 la
@@ -167,24 +168,26 @@ la diferencia está dentro de los 2 puntos que varía según cómo se reparten l
 
 ### 8.2 Problemas que encontraron estas pruebas
 
-Repetir los casos con el registro permitió encontrar y corregir tres problemas:
+Repetir los casos con el registro permitió encontrar y corregir cinco problemas:
 
 | Registro | Qué pasó | Corrección |
 |---|---|---|
 | `5fd75831ec33` | Caso 1 con Docker apagado: `/api/predict` tardó 10,1 s porque intenta guardar la búsqueda en PostgreSQL (5 s por cada dirección de `localhost`), y el agente cortaba a los 10 s | `agente.timeout_servicio` pasó a 20 s. La predicción en sí tarda cerca de 0,1 s: el resto son las dos esperas a la base |
 | `8fef43ad7600` | Gemini respondió 503 («alta demanda») y el agente dio el mensaje de modelo no disponible | El adaptador reintenta hasta 3 veces ante 500 y 503. No reintenta 429 (cuota agotada) |
 | `fb216d23d5fa` | `buscar_en_catalogo("Maná")` devolvía también «La Romana» y «Hablamos Mañana», porque comparaba trozos de texto. Gemini los descartó, pero la herramienta estaba mal | Ahora compara palabras completas, con una prueba automática de ese caso |
+| `5f6a59def3cc` | Segundo turno de una conversación: 429 porque `gemini-3.8-flash` agotó sus 20 pedidos diarios | Modelos de respaldo, cada uno con su propia cuota, y un mensaje propio cuando se agota la cuota de todos |
+| `83447e6d48a4`, `bdc929483b93` | Gemini respondió 504 (se quedó sin tiempo) a los 28,7 s. Con el respaldo, el caso 1 funcionó pero tardó 176 s, porque cada paso volvía a esperar a los modelos caídos | El 5xx también pasa al siguiente modelo, y el que falló queda en pausa. Repetido: el primer pedido tardó 59,5 s y el siguiente, 2,9 s |
 
 ### 8.3 Pruebas automáticas
 
-`backend/tests/test_agente.py` y `backend/tests/test_modelo_gemini.py` suman **29 pruebas**. Usan
+`backend/tests/test_agente.py` y `backend/tests/test_modelo_gemini.py` suman **34 pruebas**. Usan
 un modelo y un servicio simulados, así que no gastan cuota.
 
 **Escenarios del agente:**
 - los cinco casos del enunciado;
 - la confianza baja que lleva a pedir otra línea;
 - el límite de 3 herramientas;
-- el modelo caído;
+- el modelo caído y la cuota agotada;
 - una ruta desconocida.
 
 **Registro, validación y endpoint:**
@@ -194,9 +197,11 @@ un modelo y un servicio simulados, así que no gastan cuota.
 
 **Herramientas y adaptador:**
 - las llamadas HTTP de las herramientas;
-- el adaptador de Gemini, con respuestas construidas con los tipos reales de `google-genai`.
+- el adaptador de Gemini, con respuestas construidas con los tipos reales de `google-genai`,
+  incluido el cambio al modelo de respaldo cuando uno agota su cuota o no responde, y la
+  pausa del modelo que falló.
 
-Con las del primer parcial, pasan **296 pruebas**:
+Con las del primer parcial, pasan **301 pruebas**:
 
 ```bash
 python -m pytest
@@ -206,9 +211,10 @@ python -m pytest
 
 - **Tiempo de respuesta:** con el nivel gratuito de Gemini, las respuestas tardaron entre 3 y
   28 s; el router solo, entre 3 y 6 s.
-- **Disponibilidad de Gemini:** el nivel gratuito tiene cuota por minuto y por día, y a veces
-  responde 503 por alta demanda. El agente reintenta los 503 y, si siguen, avisa con un mensaje
-  claro.
+- **Disponibilidad de Gemini:** en el nivel gratuito, `gemini-3.8-flash` permite 20 pedidos por
+  día, y cada conversación usa entre 2 y 4 (registro `5f6a59def3cc`: 429 por cuota diaria). Por
+  eso hay modelos de respaldo, cada uno con su propia cuota. A veces Gemini responde 503 por alta
+  demanda: el agente lo reintenta y, si sigue, avisa con un mensaje claro.
 - **Base de datos:** si PostgreSQL (Docker) no está encendido, la API arranca igual, pero cada
   predicción tarda unos 10 s más porque intenta guardar el historial. Para la demostración hay
   que encender Docker.
