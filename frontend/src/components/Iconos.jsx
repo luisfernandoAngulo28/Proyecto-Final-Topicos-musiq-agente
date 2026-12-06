@@ -176,3 +176,32 @@ export function IconoParar({ tamano = 40 }) {
     </svg>
   )
 }
+
+export const IconoEnviar = (props) => (
+  <Icono {...props}>
+    <path d="M12 19V5M6 11l6-6 6 6" />
+  </Icono>
+)
+
+export const IconoReintentar = (props) => (
+  <Icono {...props}>
+    <path d="M4 12a8 8 0 0 1 14-5.3L20 9" />
+    <path d="M20 4v5h-5" />
+    <path d="M20 12a8 8 0 0 1-14 5.3L4 15" />
+    <path d="M4 20v-5h5" />
+  </Icono>
+)
+
+export const IconoDisco = (props) => (
+  <Icono {...props}>
+    <rect x="3" y="3" width="18" height="18" rx="3" />
+    <circle cx="12" cy="12" r="4" />
+    <circle cx="12" cy="12" r="0.5" />
+  </Icono>
+)
+
+export const IconoNube = (props) => (
+  <Icono {...props}>
+    <path d="M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6 9.5 4.25 4.25 0 0 0 7 18z" />
+  </Icono>
+)
