@@ -21,19 +21,21 @@ export default function App() {
   return (
     <>
       <Encabezado />
-      <main className="contenido">
-        <Routes>
-          <Route path="/" element={<Buscar />} />
-          <Route path="/resultado" element={<Resultado />} />
-          <Route path="/analizar" element={<Analizar />} />
-          <Route path="/agente" element={<Agente />} />
-          <Route path="/archivo" element={<Archivo />} />
-          <Route path="/historial" element={<Historial />} />
-          <Route path="/metricas" element={<Metricas />} />
-          <Route path="/ingreso" element={<Ingreso />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </main>
+      <div className="panel">
+        <main className="contenido">
+          <Routes>
+            <Route path="/" element={<Buscar />} />
+            <Route path="/resultado" element={<Resultado />} />
+            <Route path="/analizar" element={<Analizar />} />
+            <Route path="/agente" element={<Agente />} />
+            <Route path="/archivo" element={<Archivo />} />
+            <Route path="/historial" element={<Historial />} />
+            <Route path="/metricas" element={<Metricas />} />
+            <Route path="/ingreso" element={<Ingreso />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </main>
+      </div>
     </>
   )
 }
