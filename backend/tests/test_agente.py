@@ -284,11 +284,14 @@ def test_servicio_caido_lanza_error(monkeypatch, falla):
         ServicioMusiq("http://api").ejecutar(Llamada("identificar_cancion", {"fragmento": "x"}))
 
 
-def test_buscar_en_catalogo_ignora_tildes_y_mayusculas(monkeypatch):
-    catalogo = {"total": 3, "canciones": [
+def test_buscar_en_catalogo_compara_palabras_completas(monkeypatch):
+    catalogo = {"total": 5, "canciones": [
         {"titulo": "Rayando el Sol", "artista": "Maná"},
         {"titulo": "Clavado en un Bar", "artista": "Mana"},
         {"titulo": "Gasolina", "artista": "Daddy Yankee"},
+        # «mana» aparece dentro de estas palabras, pero no es el artista buscado.
+        {"titulo": "La Romana", "artista": "Bad Bunny"},
+        {"titulo": "Hablamos Mañana", "artista": "Bad Bunny"},
     ]}
 
     def responder(metodo, url, **kwargs):
@@ -296,7 +299,8 @@ def test_buscar_en_catalogo_ignora_tildes_y_mayusculas(monkeypatch):
 
     monkeypatch.setattr(httpx, "request", responder)
     resultado = ServicioMusiq("http://api").buscar_en_catalogo("MANÁ")
-    assert (resultado["total_catalogo"], resultado["encontradas"]) == (3, 2)
+    assert (resultado["total_catalogo"], resultado["encontradas"]) == (5, 2)
+    assert {c["artista"] for c in resultado["canciones"]} == {"Maná", "Mana"}
 
 
 # --- Endpoint POST /api/agente ---

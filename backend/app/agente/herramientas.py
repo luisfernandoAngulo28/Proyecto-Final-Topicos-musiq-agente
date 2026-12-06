@@ -6,6 +6,7 @@ predictor, así el agente usa el servicio tal como está desplegado y nota si se
 """
 
 import os
+import re
 import unicodedata
 
 import httpx
@@ -69,10 +70,10 @@ PEDIR_INFORMACION = Herramienta(
 )
 
 
-def comparable(texto: str) -> str:
-    """Sin tildes ni mayúsculas: «Maná» y «mana» deben coincidir."""
+def palabras(texto: str) -> set[str]:
+    """Palabras sin tildes, mayúsculas ni signos: «Maná» y «mana» deben coincidir."""
     sin_tildes = unicodedata.normalize("NFKD", texto).encode("ascii", "ignore").decode()
-    return " ".join(sin_tildes.lower().split())
+    return set(re.findall(r"[a-z0-9]+", sin_tildes.lower()))
 
 
 class ServicioMusiq:
@@ -120,10 +121,10 @@ class ServicioMusiq:
         respuesta = self._pedir("GET", "/api/catalogo")
         respuesta.raise_for_status()
         canciones = respuesta.json()["canciones"]
-        palabras = comparable(consulta).split()
+        # Palabras completas: buscar «Maná» no debe traer «La Romana» ni «Mañana».
+        buscadas = palabras(consulta)
         encontradas = [
-            c for c in canciones
-            if all(p in comparable(f"{c['titulo']} {c['artista']}") for p in palabras)
+            c for c in canciones if buscadas <= palabras(f"{c['titulo']} {c['artista']}")
         ]
         return {"total_catalogo": len(canciones), "encontradas": len(encontradas),
                 "canciones": encontradas[:10]}
