@@ -17,7 +17,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from backend.app.db.conexion import crear_tablas
 from backend.app.prediccion import Predictor
-from backend.app.routers import auth, catalogo, historial, metrics, predict
+from backend.app.routers import agente, auth, catalogo, historial, metrics, predict
 from src.config import cargar_params
 from src.pipeline import MODELO_PATH
 
@@ -45,6 +45,8 @@ def cargar_predictor() -> Predictor | None:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     app.state.predictor = cargar_predictor()
+    # El agente es opcional: sin GEMINI_API_KEY, /api/agente responde 503 y lo demás funciona.
+    app.state.modelo_agente = agente.crear_modelo()
     try:
         crear_tablas()
     except SQLAlchemyError:
@@ -77,6 +79,7 @@ app.include_router(catalogo.router)
 app.include_router(metrics.router)
 app.include_router(auth.router)
 app.include_router(historial.router)
+app.include_router(agente.router)
 
 
 @app.exception_handler(SQLAlchemyError)
