@@ -19,6 +19,15 @@ Uso:            navegador → frontend (React + Vite) → API (FastAPI) → mode
 El backend carga el pipeline guardado y nunca reimplementa el preprocesamiento:
 el entrenamiento y la API ejecutan exactamente el mismo código.
 
+## Proyecto final: agente de IA
+
+Este repositorio es individual (Luis Fernando Angulo). Parte del primer parcial, marcado con el
+tag `primer-parcial`, y le agrega un agente en la pestaña **Agente**: el usuario conversa, un
+router elige la ruta y los especialistas usan el clasificador (`POST /api/predict`) y el
+catálogo como herramientas. Diseño, patrones y matriz de pruebas:
+[docs/informe_agente.md](docs/informe_agente.md). Cómo levantarlo:
+[Levantar el agente](#levantar-el-agente).
+
 ## Estructura del repositorio
 
 ```
@@ -172,6 +181,29 @@ define `VITE_API_URL` en `frontend/.env` (plantilla en `frontend/.env.example`).
 
 La búsqueda por voz usa la Web Speech API del navegador: funciona en Chrome y Edge, con
 internet, y necesita permiso para usar el micrófono.
+
+## Levantar el agente
+
+1. **Crea una clave de Gemini** en https://aistudio.google.com/apikey y ponla en `.env`:
+
+   ```text
+   GEMINI_API_KEY=tu-clave
+   ```
+
+   El `.env` no se sube a Git. Sin clave, `/api/agente` responde 503 y el resto funciona igual.
+2. **Entrena el modelo y levanta la API y el frontend**, como en las secciones anteriores. El
+   agente usa la API como herramienta en `AGENTE_API_URL` (por defecto
+   `http://127.0.0.1:8000`), así que la API tiene que estar corriendo con su modelo.
+3. **Abre** http://localhost:5173/agente y prueba los pedidos de ejemplo.
+
+El modelo de lenguaje, los límites y los tiempos de espera están en la sección `agente` de
+`params.yaml`. Cada ejecución queda en `logs/agente.jsonl` (no se sube a Git).
+
+Las pruebas del agente usan un modelo simulado: no necesitan clave ni internet.
+
+```bash
+python -m pytest backend/tests/test_agente.py backend/tests/test_modelo_gemini.py
+```
 
 ## Flujo de trabajo
 
