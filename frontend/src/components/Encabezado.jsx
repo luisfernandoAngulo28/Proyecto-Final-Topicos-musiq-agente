@@ -6,6 +6,7 @@ import { IconoLuna, IconoSol, Logo } from './Iconos.jsx'
 
 const MENU = [
   { ruta: '/', texto: 'Buscar', activaEn: ['/', '/resultado', '/analizar'] },
+  { ruta: '/agente', texto: 'Agente', activaEn: ['/agente'] },
   { ruta: '/archivo', texto: 'Archivo', activaEn: ['/archivo'] },
   { ruta: '/historial', texto: 'Historial', activaEn: ['/historial'] },
   { ruta: '/metricas', texto: 'Métricas', activaEn: ['/metricas'] },

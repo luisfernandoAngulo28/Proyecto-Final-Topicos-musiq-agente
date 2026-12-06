@@ -68,3 +68,7 @@ export const verMetricas = () => pedir('/api/metrics')
 export const verCatalogo = () => pedir('/api/catalogo')
 
 export const verEstado = () => pedir('/api/health')
+
+// Proyecto final: el agente recibe la conversación completa ({ rol, texto }).
+export const conversarConAgente = (mensajes) =>
+  pedir('/api/agente', { metodo: 'POST', json: { mensajes } })
