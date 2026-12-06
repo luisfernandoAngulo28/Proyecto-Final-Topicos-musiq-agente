@@ -33,8 +33,14 @@ class Base(DeclarativeBase):
 
 
 # pool_pre_ping descarta conexiones caídas (por ejemplo, si se reinició el
-# contenedor) en vez de fallar en la primera consulta.
-engine = create_engine(url_base_de_datos(), pool_pre_ping=True)
+# contenedor) en vez de fallar en la primera consulta. Sin connect_timeout, con Docker
+# apagado la API se quedaba esperando al arrancar en vez de seguir sin la base.
+URL = url_base_de_datos()
+engine = create_engine(
+    URL,
+    pool_pre_ping=True,
+    connect_args={"connect_timeout": 5} if URL.startswith("postgresql") else {},
+)
 SesionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 
 
