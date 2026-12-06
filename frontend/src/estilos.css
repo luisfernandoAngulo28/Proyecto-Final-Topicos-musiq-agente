@@ -422,16 +422,11 @@ a:hover {
   color: var(--text);
 }
 
-/* Visible para que el brillo se apague solo, sin cortarse en un cuadrado. */
 .logo {
   flex: none;
   width: 2.375rem;
   height: 2.375rem;
   overflow: visible;
-}
-
-:root[data-tema='claro'] .logo-brillo {
-  display: none;
 }
 
 .menu {
