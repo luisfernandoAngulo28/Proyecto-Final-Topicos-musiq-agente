@@ -69,6 +69,16 @@ api:
   max_filas_archivo: 500
   max_kb_archivo: 1024
 
+agente:                      # proyecto final: backend/app/agente/
+  modelo: gemini-4-neon      # modelo de lenguaje de Google AI Studio
+  max_herramientas: 3        # llamadas a herramientas por pedido; luego responde con lo que tiene
+  max_mensajes: 10           # turnos de la conversación que recibe
+  max_caracteres: 1000       # por mensaje
+  candidatas: 3              # candidatas del clasificador que ve el modelo
+  timeout_modelo: 30         # segundos de espera a Gemini
+  timeout_servicio: 10       # segundos de espera a /api/predict y /api/catalogo
+  registro: logs/agente.jsonl
+
 # Canciones que siempre entran al catálogo, antes que las más vistas de Genius: las de la
 # demostración y los éxitos que ese ranking deja afuera por ser anteriores a la página o de otro
 # público. Para sumar una, agrega su título y artista. La letra se descarga de LRCLIB a data/raw/,

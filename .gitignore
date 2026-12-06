@@ -51,3 +51,6 @@ desktop.ini
 
 # ---------- Resultados generados por los scripts ----------
 resultados/
+
+# ---------- Registro de ejecuciones del agente ----------
+logs/
