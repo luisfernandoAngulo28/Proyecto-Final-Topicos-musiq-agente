@@ -64,6 +64,14 @@ flowchart TD
     F & ERR & P & OK & LIM --> REG["Registro en logs/agente.jsonl y en la respuesta<br/>cada paso se envía en vivo a la pantalla"]
 ```
 
+### 3.1 Secuencia de un pedido válido
+
+El diagrama de secuencia (Enterprise Architect) sigue el caso de prueba 1 de principio a fin. La
+primera llamada a Gemini es el Router; el fragmento `loop` es el ciclo ReAct con Tool use, que se
+repite mientras Gemini pida una herramienta (máximo 3); los mensajes «NDJSON» son los pasos en vivo.
+
+![Diagrama de secuencia](diagramas/secuencia.png)
+
 ## 4. Patrones de diseño agéntico
 
 Se implementan dos patrones del enunciado en el mismo caso de uso, más un tercero dentro de los
