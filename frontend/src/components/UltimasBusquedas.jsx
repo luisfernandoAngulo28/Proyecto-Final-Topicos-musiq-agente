@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { verHistorial } from '../api/cliente.js'
 import { estadoDesdeHistorial } from '../busqueda.js'
 import { useSesion } from '../sesion/SesionContext.jsx'
-import { IconoMicrofono, IconoTexto } from './Iconos.jsx'
+import Caratula from './Caratula.jsx'
 
 function EstadoRespuesta({ respuesta }) {
   if (respuesta === true) return <span className="pill pill-ok">Acertó</span>
@@ -20,7 +20,7 @@ export default function UltimasBusquedas() {
   useEffect(() => {
     if (!usuario) return undefined
     let vigente = true
-    verHistorial({ limite: 3 })
+    verHistorial({ limite: 8 })
       .then((historial) => vigente && setBusquedas(historial.busquedas))
       .catch((e) => vigente && setError(e.message))
     return () => {
@@ -29,9 +29,9 @@ export default function UltimasBusquedas() {
   }, [usuario])
 
   return (
-    <section className="tarjeta tarjeta-chica pila" aria-labelledby="ultimas-busquedas">
+    <section className="pila" aria-labelledby="ultimas-busquedas">
       <div className="hilera-separada">
-        <h2 id="ultimas-busquedas" className="subtitulo subtitulo-chico">
+        <h2 id="ultimas-busquedas" className="subtitulo">
           Tus últimas búsquedas
         </h2>
         {usuario && (
@@ -42,16 +42,14 @@ export default function UltimasBusquedas() {
       </div>
 
       {!usuario && (
-        <>
+        <div className="tarjeta tarjeta-chica hilera-separada">
           <p className="parrafo suave">
             Ingresa para guardar tus búsquedas y responder «¿Era esta?».
           </p>
-          <div>
-            <Link to="/ingreso" className="boton">
-              Ingresar
-            </Link>
-          </div>
-        </>
+          <Link to="/ingreso" className="boton boton-chico">
+            Ingresar
+          </Link>
+        </div>
       )}
 
       {usuario && error && <p className="error">{error}</p>}
@@ -63,24 +61,22 @@ export default function UltimasBusquedas() {
       )}
 
       {usuario && busquedas.length > 0 && (
-        <div>
+        <ul className="estante">
           {busquedas.map((busqueda) => (
-            <Link
-              key={busqueda.id}
-              to="/resultado"
-              state={estadoDesdeHistorial(busqueda, usuario)}
-              className="reciente"
-            >
-              <span className="reciente-cancion">
-                {busqueda.origen === 'voz' ? <IconoMicrofono /> : <IconoTexto />}
-                <span>
-                  <b>{busqueda.titulo}</b> · {busqueda.artista}
-                </span>
-              </span>
-              <EstadoRespuesta respuesta={busqueda.respuesta} />
-            </Link>
+            <li key={busqueda.id}>
+              <Link
+                to="/resultado"
+                state={estadoDesdeHistorial(busqueda, usuario)}
+                className="tarjeta-cancion"
+              >
+                <Caratula titulo={busqueda.titulo} artista={busqueda.artista} tamano="estante" />
+                <strong className="tarjeta-cancion-titulo">{busqueda.titulo}</strong>
+                <span className="tarjeta-cancion-artista">{busqueda.artista}</span>
+                <EstadoRespuesta respuesta={busqueda.respuesta} />
+              </Link>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
     </section>
   )

@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 
+import BarraUltimaCancion from './components/BarraUltimaCancion.jsx'
 import Encabezado from './components/Encabezado.jsx'
 import Analizar from './pages/Analizar.jsx'
 import Agente from './pages/Agente.jsx'
@@ -36,6 +37,7 @@ export default function App() {
           </Routes>
         </main>
       </div>
+      <BarraUltimaCancion />
     </>
   )
 }

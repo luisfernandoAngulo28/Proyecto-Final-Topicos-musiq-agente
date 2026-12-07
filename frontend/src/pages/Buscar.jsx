@@ -8,6 +8,13 @@ import Microfono from '../components/Microfono.jsx'
 import UltimasBusquedas from '../components/UltimasBusquedas.jsx'
 import { useSesion } from '../sesion/SesionContext.jsx'
 
+// Como el saludo de Spotify: cambia según la hora y usa el primer nombre si hay sesión.
+function saludo(usuario) {
+  const hora = new Date().getHours()
+  const base = hora < 12 ? 'Buenos días' : hora < 19 ? 'Buenas tardes' : 'Buenas noches'
+  return usuario ? `${base}, ${usuario.nombre.split(' ')[0]}` : base
+}
+
 function etiquetaDePalabras(texto) {
   const limpio = texto.trim()
   if (!limpio) return '0 palabras'
@@ -71,7 +78,7 @@ export default function Buscar() {
   return (
     <div className="columna-media pila-grande">
       <header className="pila-chica">
-        <span className="ceja">Canciones en español</span>
+        <span className="ceja">{saludo(usuario)}</span>
         <h1 className="titulo titulo-portada">¿Qué canción es?</h1>
         <p className="entrada">
           Escribe o canta un pedazo de la letra y te decimos cómo se llama y quién la canta.
@@ -129,17 +136,18 @@ export default function Buscar() {
         </form>
       </section>
 
-      <div className="dos-columnas">
-        <UltimasBusquedas />
-        <Link to="/archivo" className="tarjeta tarjeta-chica tarjeta-enlace">
-          <span className="icono-en-caja">
-            <IconoSubir tamano={22} />
-          </span>
+      <UltimasBusquedas />
+
+      <Link to="/archivo" className="tarjeta tarjeta-chica tarjeta-enlace tarjeta-archivo">
+        <span className="icono-en-caja">
+          <IconoSubir tamano={22} />
+        </span>
+        <span className="pila-minima">
           <span className="subtitulo subtitulo-chico">¿Tienes varios fragmentos?</span>
           <span className="suave">Sube un .csv o .txt y búscalos todos a la vez.</span>
-          <strong>Subir archivo →</strong>
-        </Link>
-      </div>
+        </span>
+        <strong>Subir archivo →</strong>
+      </Link>
     </div>
   )
 }

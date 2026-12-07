@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 
 import { responderEraEsta, verHistorial } from '../api/cliente.js'
 import { estadoDesdeHistorial, porcentaje } from '../busqueda.js'
+import Caratula from '../components/Caratula.jsx'
 import {
   IconoArchivo,
   IconoCheck,
@@ -187,20 +188,25 @@ export default function Historial() {
                 <span className="hilera">
                   {fila.respuesta === true && <span className="pill pill-ok">Acertó</span>}
                   {fila.respuesta === false && <span className="pill pill-aviso">No era</span>}
-                  {fila.respuesta === null && <span className="pill pill-neutra">Sin responder</span>}
+                  {fila.respuesta === null && (
+                    <span className="pill pill-neutra">Sin responder</span>
+                  )}
                 </span>
               </div>
 
               <div className="hilera-separada">
-                <div className="pila-chica">
-                  <Link
-                    to="/resultado"
-                    state={estadoDesdeHistorial(fila, usuario)}
-                    className="subtitulo enlace-cancion"
-                  >
-                    {fila.titulo} · <span className="suave">{fila.artista}</span>
-                  </Link>
-                  <div className="buscaste suave">«{fila.fragmento}»</div>
+                <div className="hilera-cancion">
+                  <Caratula titulo={fila.titulo} artista={fila.artista} tamano="mini" />
+                  <div className="pila-chica">
+                    <Link
+                      to="/resultado"
+                      state={estadoDesdeHistorial(fila, usuario)}
+                      className="subtitulo enlace-cancion"
+                    >
+                      {fila.titulo} · <span className="suave">{fila.artista}</span>
+                    </Link>
+                    <div className="buscaste suave">«{fila.fragmento}»</div>
+                  </div>
                 </div>
                 <span className="pill pill-neutra">
                   {porcentaje(fila.probabilidad)} · {fila.modelo}
@@ -208,7 +214,11 @@ export default function Historial() {
               </div>
 
               <div className="hilera-separada linea-acciones">
-                <Link to="/resultado" state={estadoDesdeHistorial(fila, usuario)} className="enlace">
+                <Link
+                  to="/resultado"
+                  state={estadoDesdeHistorial(fila, usuario)}
+                  className="enlace"
+                >
                   Ver detalle →
                 </Link>
                 <div className="hilera">

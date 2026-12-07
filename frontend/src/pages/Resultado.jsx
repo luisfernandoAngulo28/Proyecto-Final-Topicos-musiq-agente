@@ -1,8 +1,10 @@
+import { useEffect } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 
-import { anchoDeBarra, porcentaje } from '../busqueda.js'
+import { anchoDeBarra, guardarUltimaCancion, porcentaje } from '../busqueda.js'
+import Caratula from '../components/Caratula.jsx'
 import EraEsta from '../components/EraEsta.jsx'
-import { IconoAlerta, IconoAtras, IconoNota } from '../components/Iconos.jsx'
+import { IconoAlerta, IconoAtras } from '../components/Iconos.jsx'
 
 const NOMBRE_DEL_ORIGEN = { texto: 'Texto', voz: 'Voz', archivo: 'Archivo' }
 
@@ -18,9 +20,11 @@ function FraseConCoincidencias({ frase, texto }) {
   const delUsuario = new Set(texto.split(/\s+/).map(simplificar).filter(Boolean))
   return (
     <p>
-      {frase.split(/(\s+)/).map((parte, i) =>
-        delUsuario.has(simplificar(parte)) ? <mark key={i}>{parte}</mark> : parte,
-      )}
+      {frase
+        .split(/(\s+)/)
+        .map((parte, i) =>
+          delUsuario.has(simplificar(parte)) ? <mark key={i}>{parte}</mark> : parte,
+        )}
     </p>
   )
 }
@@ -28,6 +32,11 @@ function FraseConCoincidencias({ frase, texto }) {
 export default function Resultado() {
   const { state: busqueda, pathname } = useLocation()
   const navigate = useNavigate()
+
+  // La barra de abajo muestra la última canción, para volver a ella desde cualquier pestaña.
+  useEffect(() => {
+    if (busqueda) guardarUltimaCancion(busqueda)
+  }, [busqueda])
 
   if (!busqueda) {
     return (
@@ -79,19 +88,24 @@ export default function Resultado() {
       {baja && (
         <div role="status" className="aviso">
           <IconoAlerta tamano={24} />
-          <div>
-            <strong>No la reconozco con seguridad</strong>
-            Ninguna canción se parece lo suficiente. ¿Será alguna de estas? Prueba también con un
-            fragmento más largo.
+          <div className="pila-chica">
+            <div>
+              <strong>No la reconozco con seguridad</strong>
+              Ninguna canción se parece lo suficiente. ¿Será alguna de estas? Prueba también con un
+              fragmento más largo.
+            </div>
+            <div>
+              <Link to="/agente" state={{ textoInicial: texto }} className="enlace">
+                Seguir buscando con el Agente →
+              </Link>
+            </div>
           </div>
         </div>
       )}
 
       <section className="tarjeta pila-grande" aria-labelledby="titulo-cancion">
         <div className="cancion">
-          <div className="caratula" aria-hidden="true">
-            <IconoNota tamano={68} />
-          </div>
+          <Caratula titulo={resultado.titulo} artista={resultado.artista} />
           <div className="cancion-datos pila-chica">
             <span className="ceja">{baja ? 'La más parecida' : 'La canción más probable'}</span>
             <h1 id="titulo-cancion" className="titulo titulo-cancion">
@@ -133,8 +147,11 @@ export default function Resultado() {
           {resultado.candidatas.slice(1).map((candidata, i) => (
             <li key={`${candidata.titulo} ${candidata.artista}`} className="candidata">
               <span className="candidata-numero">{i + 2}</span>
-              <span>
-                <b>{candidata.titulo}</b> · {candidata.artista}
+              <span className="candidata-cancion">
+                <Caratula titulo={candidata.titulo} artista={candidata.artista} tamano="mini" />
+                <span>
+                  <b>{candidata.titulo}</b> · {candidata.artista}
+                </span>
               </span>
               <span className="barra barra-chica">
                 <span style={{ width: anchoDeBarra(candidata.probabilidad) }} />
