@@ -17,7 +17,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from backend.app.db.conexion import crear_tablas
 from backend.app.prediccion import Predictor
-from backend.app.routers import agente, auth, catalogo, historial, metrics, predict
+from backend.app.routers import agente, auth, catalogo, historial, juego, metrics, predict
 from src.config import cargar_params
 from src.pipeline import MODELO_PATH
 
@@ -80,6 +80,7 @@ app.include_router(metrics.router)
 app.include_router(auth.router)
 app.include_router(historial.router)
 app.include_router(agente.router)
+app.include_router(juego.router)
 
 
 @app.exception_handler(SQLAlchemyError)

@@ -1,6 +1,7 @@
 """Tablas de la base de datos.
 
 - usuarios: cuentas para guardar el historial (buscar no necesita cuenta).
+- retos: cada partida del modo reto («¿Qué canción es?») con sus aciertos y su XP.
 - busquedas: cada fragmento buscado con su resultado. La respuesta a
   "¿Era esta?" vive en la misma fila (respuesta = True / False / NULL), porque
   siempre es una por búsqueda; así el historial sale con una sola consulta.
@@ -36,6 +37,7 @@ class Usuario(Base):
     busquedas: Mapped[list["Busqueda"]] = relationship(
         back_populates="usuario", cascade="all, delete-orphan"
     )
+    retos: Mapped[list["Reto"]] = relationship(cascade="all, delete-orphan")
 
 
 class Busqueda(Base):
@@ -71,3 +73,24 @@ class Busqueda(Base):
     )
 
     usuario: Mapped[Usuario | None] = relationship(back_populates="busquedas")
+
+
+class Reto(Base):
+    """Una partida terminada del modo reto. Solo se guardan las de usuarios con cuenta."""
+
+    __tablename__ = "retos"
+    __table_args__ = (
+        CheckConstraint("aciertos BETWEEN 0 AND total", name="ck_retos_aciertos"),
+        CheckConstraint("total BETWEEN 1 AND 20", name="ck_retos_total"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    usuario_id: Mapped[int] = mapped_column(
+        ForeignKey("usuarios.id", ondelete="CASCADE"), index=True
+    )
+    aciertos: Mapped[int] = mapped_column()
+    total: Mapped[int] = mapped_column()
+    xp: Mapped[int] = mapped_column()
+    creado_en: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), index=True
+    )

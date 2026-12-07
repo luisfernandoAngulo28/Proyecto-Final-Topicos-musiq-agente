@@ -57,6 +57,10 @@ class Predictor:
             "pasos": pasos,
         }
 
+    def fragmentos_de(self, etiqueta: str) -> list[str]:
+        """Fragmentos de entrenamiento de una canción (los usa el modo reto)."""
+        return [self.fragmentos[i] for i in self._indices[etiqueta]]
+
     def _frase_mas_parecida(self, similitudes: np.ndarray, etiqueta: str) -> str | None:
         # Naive Bayes no da la frase: se busca el fragmento de entrenamiento más
         # cercano de la canción elegida.
