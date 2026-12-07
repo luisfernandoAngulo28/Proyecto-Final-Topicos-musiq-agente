@@ -81,6 +81,16 @@ al servicio de predicción y al catálogo del primer parcial. El Registro escrib
 
 ![Diagrama de componentes](diagramas/componentes.png)
 
+### 3.3 Clases del agente
+
+`ModeloGemini` implementa la interfaz `ModeloDeLenguaje` y `SesionGemini` implementa `Sesion`; el
+módulo `agente` solo conoce las interfaces, por eso las pruebas lo ejecutan con un modelo simulado.
+`ServicioMusiq` agrupa las herramientas, `Registro` guarda cada paso, y las clases «pydantic» son
+la entrada y la salida del endpoint. `ModeloNoDisponibleError` y `ServicioNoDisponibleError` llevan
+a un mensaje claro para el usuario.
+
+![Diagrama de clases](diagramas/clases.png)
+
 ## 4. Patrones de diseño agéntico
 
 Se implementan dos patrones del enunciado en el mismo caso de uso, más un tercero dentro de los
