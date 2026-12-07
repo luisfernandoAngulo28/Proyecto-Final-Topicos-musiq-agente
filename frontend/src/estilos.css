@@ -2412,3 +2412,44 @@ a:hover {
     padding-bottom: 11rem;
   }
 }
+
+/* Pasos del agente en vivo */
+.pensando-en-vivo {
+  min-width: min(34rem, 100%);
+}
+
+.pensando-en-vivo .linea-tiempo {
+  margin-top: 0.25rem;
+}
+
+.paso-modelo {
+  color: var(--muted);
+}
+
+.paso-actual {
+  border-left-style: dashed;
+}
+
+.paso-actual::before {
+  background: var(--accent);
+  animation: latido 1s ease-in-out infinite;
+}
+
+.paso-actual .paso-texto {
+  color: var(--accent);
+  font-family: inherit;
+  font-size: 0.8125rem;
+}
+
+@keyframes latido {
+  50% {
+    opacity: 0.35;
+    transform: scale(1.4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .paso-actual::before {
+    animation: none;
+  }
+}

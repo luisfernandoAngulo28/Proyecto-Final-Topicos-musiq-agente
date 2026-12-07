@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 
-import { conversarConAgente } from '../api/cliente.js'
+import { conversarConAgenteEnVivo } from '../api/cliente.js'
 import { anchoDeBarra, porcentaje } from '../busqueda.js'
 import { IconoMicrofono } from '../components/Iconos.jsx'
 import Caratula from '../components/Caratula.jsx'
@@ -42,17 +42,17 @@ function cargarMensajesGuardados() {
   }
 }
 
+// Gemini responde con un poco de Markdown: **negrita** y *cursiva*. Se dibuja con React,
+// sin insertar HTML.
 function TextoFormateado({ texto }) {
-  const partes = texto.split(/(\*\*[^*]+\*\*)/g)
+  const partes = texto.split(/(\*\*[^*]+\*\*|\*[^*\s][^*]*\*)/g)
   return (
     <p>
-      {partes.map((parte, i) =>
-        parte.startsWith('**') && parte.endsWith('**') && parte.length > 4 ? (
-          <strong key={i}>{parte.slice(2, -2)}</strong>
-        ) : (
-          parte
-        ),
-      )}
+      {partes.map((parte, i) => {
+        if (/^\*\*[^*]+\*\*$/.test(parte)) return <strong key={i}>{parte.slice(2, -2)}</strong>
+        if (/^\*[^*]+\*$/.test(parte)) return <em key={i}>{parte.slice(1, -1)}</em>
+        return parte
+      })}
     </p>
   )
 }
@@ -63,7 +63,7 @@ function TarjetaResultado({ resultado }) {
     <div className="resultado-agente pila-chica">
       <div className="cancion">
         <Caratula titulo={resultado.titulo} artista={resultado.artista} tamano="chica" />
-        <div className="cancion-datos">
+        <div className="cancion-datos pila-minima">
           <span className="ceja">{baja ? 'Posible coincidencia' : 'Canción identificada'}</span>
           <strong className="resultado-agente-titulo">{resultado.titulo}</strong>
           <span className="suave">{resultado.artista}</span>
@@ -110,10 +110,19 @@ function resumirResultadoHerramienta(resultado) {
   return JSON.stringify(resultado)
 }
 
+const TIPOS_DE_PASO = {
+  router: 'Router',
+  decision: 'Decisión',
+  herramienta: 'Herramienta',
+  limite: 'Límite',
+  error: 'Error',
+  respuesta: 'Fin',
+}
+
 function describirPaso(paso) {
   switch (paso.tipo) {
     case 'router':
-      return `Router → ${RUTAS[paso.ruta] ?? paso.ruta}: ${paso.motivo}`
+      return `Eligió «${RUTAS[paso.ruta] ?? paso.ruta}»: ${paso.motivo}`
     case 'decision':
       return paso.accion === 'herramienta'
         ? `Decide llamar a ${paso.herramienta}`
@@ -129,27 +138,69 @@ function describirPaso(paso) {
     case 'error':
       return `Error del ${paso.origen}: ${paso.detalle}`
     default:
-      return `Fin: ${paso.accion}`
+      return ACCIONES[paso.accion]?.texto ?? paso.accion
   }
+}
+
+// Lo que el agente está haciendo ahora, según el último paso que llegó en vivo.
+function actividadActual(pasos) {
+  const ultimo = pasos.at(-1)
+  if (!ultimo) return 'El router está leyendo tu pedido…'
+  if (ultimo.tipo === 'router') {
+    return ultimo.ruta === 'fuera_de_alcance'
+      ? 'Preparando la respuesta…'
+      : `El especialista «${RUTAS[ultimo.ruta] ?? ultimo.ruta}» decide qué hacer…`
+  }
+  if (ultimo.tipo === 'decision' && ultimo.accion === 'herramienta') {
+    return `Ejecutando ${ultimo.herramienta}…`
+  }
+  if (ultimo.tipo === 'herramienta') return 'Gemini analiza el resultado de la herramienta…'
+  if (ultimo.tipo === 'decision' && ultimo.accion === 'responder') return 'Redactando la respuesta…'
+  return 'Terminando…'
+}
+
+// Línea de tiempo del registro: la misma en vivo y al terminar.
+function LineaDeTiempo({ pasos, actividad }) {
+  return (
+    <ol className="linea-tiempo">
+      {pasos.map((paso, i) => (
+        <li key={i} className={`paso paso-${paso.tipo}`}>
+          <span className="paso-tipo">{TIPOS_DE_PASO[paso.tipo] ?? paso.tipo}</span>
+          <span className="paso-texto">
+            {describirPaso(paso)}
+            {paso.modelo && <span className="paso-modelo"> · {paso.modelo}</span>}
+          </span>
+          <span className="paso-tiempo">{paso.segundos.toFixed(1)} s</span>
+        </li>
+      ))}
+      {actividad && (
+        <li className="paso paso-actual">
+          <span className="paso-tipo">Ahora</span>
+          <span className="paso-texto">{actividad}</span>
+          <span className="paso-tiempo" />
+        </li>
+      )}
+    </ol>
+  )
 }
 
 function Registro({ datos }) {
   const accion = ACCIONES[datos.accion]
+  const total = datos.pasos.at(-1)?.segundos ?? 0
+  const herramientas = datos.pasos.filter((p) => p.tipo === 'herramienta').length
   return (
-    <div className="pila-chica">
-      <div className="hilera">
+    <div className="pila-chica registro-pie">
+      <div className="hilera hilera-pills">
         {datos.ruta && <span className="pill pill-neutra">{RUTAS[datos.ruta]}</span>}
         <span className={`pill ${accion.clase}`}>{accion.texto}</span>
+        <span className="nota">
+          {herramientas} {herramientas === 1 ? 'herramienta' : 'herramientas'} · {total.toFixed(1)}{' '}
+          s
+        </span>
       </div>
       <details className="registro-agente">
-        <summary>Registro de la ejecución · {datos.id}</summary>
-        <ol>
-          {datos.pasos.map((paso, i) => (
-            <li key={i}>
-              <span className="suave">{paso.segundos.toFixed(2)} s</span> {describirPaso(paso)}
-            </li>
-          ))}
-        </ol>
+        <summary>Cómo lo decidió · registro {datos.id}</summary>
+        <LineaDeTiempo pasos={datos.pasos} />
       </details>
     </div>
   )
@@ -161,6 +212,7 @@ export default function Agente() {
   const [texto, setTexto] = useState(() => state?.textoInicial ?? '')
   const [enviando, setEnviando] = useState(false)
   const [segundosEspera, setSegundosEspera] = useState(0)
+  const [pasosEnVivo, setPasosEnVivo] = useState([])
   const [error, setError] = useState('')
   const [mostrarVoz, setMostrarVoz] = useState(false)
   const [escuchando, setEscuchando] = useState(false)
@@ -178,7 +230,7 @@ export default function Agente() {
 
   useEffect(() => {
     finChatRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
-  }, [mensajes, enviando])
+  }, [mensajes, enviando, pasosEnVivo])
 
   useEffect(() => {
     if (!enviando) {
@@ -191,12 +243,15 @@ export default function Agente() {
 
   async function consultar(conversacion) {
     setError('')
+    setPasosEnVivo([])
     setEnviando(true)
     try {
       const enviados = conversacion
         .slice(-MAX_MENSAJES)
         .map(({ rol, texto: t }) => ({ rol, texto: t }))
-      const datos = await conversarConAgente(enviados)
+      const datos = await conversarConAgenteEnVivo(enviados, (paso) =>
+        setPasosEnVivo((anteriores) => [...anteriores, paso]),
+      )
       setMensajes([...conversacion, { rol: 'agente', texto: datos.respuesta, datos }])
     } catch (e) {
       setError(e.message)
@@ -235,8 +290,8 @@ export default function Agente() {
         <span className="ceja">Proyecto final · agente de IA</span>
         <h1 className="titulo">Encuentra tu canción conversando</h1>
         <p className="entrada">
-          Cuéntale al agente lo que recuerdas. Decide si identifica la canción con el
-          clasificador, consulta el catálogo o te pide más letra.
+          Cuéntale al agente lo que recuerdas. Decide si identifica la canción con el clasificador,
+          consulta el catálogo o te pide más letra.
         </p>
       </header>
 
@@ -269,15 +324,23 @@ export default function Agente() {
             </li>
           ))}
           {enviando && (
-            <li role="status" className="burbuja burbuja-agente suave indicador-pensando">
-              <span className="puntos" aria-hidden="true">
-                <span />
-                <span />
-                <span />
+            <li role="status" className="burbuja burbuja-agente pensando-en-vivo">
+              <span className="hilera indicador-pensando">
+                <span className="puntos" aria-hidden="true">
+                  <span />
+                  <span />
+                  <span />
+                </span>
+                <span className="suave">
+                  Pensando… {segundosEspera > 0 ? `(${segundosEspera} s)` : ''}
+                </span>
               </span>
-              <span>
-                Pensando… {segundosEspera > 0 ? `(${segundosEspera} s)` : ''}
-              </span>
+              <LineaDeTiempo pasos={pasosEnVivo} actividad={actividadActual(pasosEnVivo)} />
+              {segundosEspera >= 15 && pasosEnVivo.length === 0 && (
+                <span className="nota">
+                  Gemini está tardando. Si un modelo está saturado, el agente prueba el siguiente.
+                </span>
+              )}
             </li>
           )}
           <li ref={finChatRef} aria-hidden="true" className="oculto" />

@@ -83,6 +83,47 @@ export const verEstado = () => pedir('/api/health')
 export const conversarConAgente = (mensajes) =>
   pedir('/api/agente', { metodo: 'POST', json: { mensajes } })
 
+// Igual que conversarConAgente, pero recibe cada paso apenas ocurre (NDJSON): `alPaso` se
+// llama con cada uno y la promesa termina con la respuesta completa.
+export async function conversarConAgenteEnVivo(mensajes, alPaso) {
+  const token = leerToken()
+  let respuesta
+  try {
+    respuesta = await fetch(`${API_URL}/api/agente/en-vivo`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({ mensajes }),
+    })
+  } catch {
+    throw new Error('No se pudo conectar con la API. Revisa que esté levantada.')
+  }
+  if (!respuesta.ok) {
+    const detalle = (await respuesta.json().catch(() => null))?.detail
+    throw new Error(typeof detalle === 'string' ? detalle : 'La API rechazó el pedido.')
+  }
+
+  const lector = respuesta.body.getReader()
+  const decodificador = new TextDecoder()
+  let pendiente = ''
+  for (;;) {
+    const { value, done } = await lector.read()
+    pendiente += decodificador.decode(value ?? new Uint8Array(), { stream: !done })
+    const lineas = pendiente.split('\n')
+    pendiente = lineas.pop()
+    for (const linea of lineas) {
+      if (!linea.trim()) continue
+      const evento = JSON.parse(linea)
+      if (evento.evento === 'paso') alPaso(evento.paso)
+      else if (evento.evento === 'fin') return evento.respuesta
+      else if (evento.evento === 'error') throw new Error(evento.detalle)
+    }
+    if (done) throw new Error('El agente se cortó antes de responder. Intenta de nuevo.')
+  }
+}
+
 // Modo reto, XP, racha, misiones y clasificación.
 export const nuevoReto = () => pedir('/api/reto')
 
