@@ -1,10 +1,16 @@
 """POST /api/agente: el agente que encuentra una canción conversando con el usuario."""
 
+import json
+import logging
 import os
+import queue
+import threading
+from collections.abc import Iterator
 from typing import Annotated, Literal
 
 from dotenv import load_dotenv
 from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
 from backend.app.agente.agente import atender, error_de_los_mensajes
@@ -13,6 +19,7 @@ from backend.app.agente.modelo import ModeloDeLenguaje, ModeloGemini
 from src.config import cargar_params
 
 load_dotenv()
+log = logging.getLogger(__name__)
 router = APIRouter(prefix="/api", tags=["Agente"])
 
 
@@ -82,3 +89,59 @@ def conversar(
     if error := error_de_los_mensajes(mensajes, limites):
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, error)
     return atender(mensajes, modelo, servicio, limites)
+
+
+def _linea(evento: str, **datos) -> str:
+    return json.dumps({"evento": evento, **datos}, ensure_ascii=False) + "\n"
+
+
+def _eventos(mensajes, modelo, servicio, limites) -> Iterator[str]:
+    """Corre el agente en otro hilo y entrega cada paso apenas ocurre."""
+    cola: queue.Queue = queue.Queue()
+
+    def avisar(paso: dict) -> None:
+        cola.put(("paso", paso))
+
+    def trabajar():
+        try:
+            cola.put(("fin", atender(mensajes, modelo, servicio, limites, al_paso=avisar)))
+        except Exception:  # el cliente debe enterarse aunque algo falle
+            log.exception("El agente falló en una ejecución en vivo")
+            cola.put(("error", "El agente tuvo un error inesperado. Intenta de nuevo."))
+
+    threading.Thread(target=trabajar, daemon=True).start()
+    while True:
+        tipo, datos = cola.get()
+        if tipo == "paso":
+            yield _linea("paso", paso=datos)
+        elif tipo == "fin":
+            yield _linea("fin", respuesta=RespuestaAgente.model_validate(datos).model_dump())
+            return
+        else:
+            yield _linea("error", detalle=datos)
+            return
+
+
+@router.post("/agente/en-vivo")
+def conversar_en_vivo(
+    conversacion: Conversacion,
+    modelo: Annotated[ModeloDeLenguaje, Depends(modelo_del_agente)],
+    servicio: Annotated[ServicioMusiq, Depends(servicio_del_agente)],
+    limites: Annotated[dict, Depends(limites_del_agente)],
+) -> StreamingResponse:
+    """Igual que POST /api/agente, pero envía cada paso apenas ocurre.
+
+    Responde NDJSON (una línea JSON por evento):
+    - {"evento": "paso", "paso": {...}} por cada paso del registro;
+    - {"evento": "fin", "respuesta": {...}} con la misma respuesta de POST /api/agente;
+    - {"evento": "error", "detalle": "..."} si algo falla sin respuesta.
+    """
+    mensajes = [m.model_dump() for m in conversacion.mensajes]
+    if error := error_de_los_mensajes(mensajes, limites):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, error)
+    return StreamingResponse(
+        _eventos(mensajes, modelo, servicio, limites),
+        media_type="application/x-ndjson",
+        # Sin esto, algunos proxies juntan las líneas y se pierde el efecto en vivo.
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )

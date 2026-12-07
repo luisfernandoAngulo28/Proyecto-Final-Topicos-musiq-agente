@@ -25,6 +25,7 @@ uvicorn backend.app.main:app --reload
 | GET | `/api/historial` | sí | Búsquedas del usuario (Backend 1) |
 | PUT | `/api/historial/{busqueda_id}/respuesta` | sí | Responde «¿Era esta?» (Backend 1) |
 | POST | `/api/agente` | no | Agente de IA del proyecto final (ver `docs/informe_agente.md`) |
+| POST | `/api/agente/en-vivo` | no | El mismo agente, enviando cada paso apenas ocurre (NDJSON) |
 | GET | `/api/reto` | no | Preguntas del modo reto «¿Qué canción es?» |
 | POST | `/api/retos` | opcional | Guarda el resultado de un reto y suma XP |
 | GET | `/api/progreso` | sí | XP, racha y misiones del día |
@@ -295,3 +296,19 @@ hubo actividad, sigue viva con la de ayer. Las misiones del día son `identifica
 {"usuarios": [{"posicion": 1, "nombre": "Ana P.", "xp": 170, "soy_yo": true}],
  "mi_posicion": 1}
 ```
+
+## Agente en vivo
+
+**POST /api/agente/en-vivo** recibe lo mismo que `POST /api/agente` (`{"mensajes": [...]}`)
+y responde `application/x-ndjson`: una línea JSON por evento, apenas ocurre. La pantalla
+**Agente** la usa para mostrar qué está haciendo el agente mientras Gemini piensa.
+
+```text
+{"evento": "paso", "paso": {"tipo": "router", "segundos": 0.89, "ruta": "identificar", ...}}
+{"evento": "paso", "paso": {"tipo": "decision", "accion": "herramienta", ...}}
+{"evento": "paso", "paso": {"tipo": "herramienta", "nombre": "identificar_cancion", ...}}
+{"evento": "fin", "respuesta": {...la misma respuesta de POST /api/agente...}}
+```
+
+Si algo falla sin respuesta, la última línea es `{"evento": "error", "detalle": "..."}`. Una
+conversación inválida responde 422 antes de empezar, igual que `POST /api/agente`.

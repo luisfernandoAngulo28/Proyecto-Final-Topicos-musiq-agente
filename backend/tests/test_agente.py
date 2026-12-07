@@ -347,3 +347,69 @@ def test_endpoint_rechaza_una_conversacion_invalida(cliente):
     )
     assert respuesta.status_code == 422
     assert respuesta.json()["detail"] == "El último mensaje debe ser del usuario"
+
+
+# --- Endpoint POST /api/agente/en-vivo ---
+
+
+def eventos(respuesta):
+    return [json.loads(linea) for linea in respuesta.text.splitlines() if linea]
+
+
+def test_en_vivo_envia_cada_paso_y_al_final_la_respuesta(cliente):
+    modelo = ModeloSimulado(turnos=[
+        llamar("identificar_cancion", fragmento="a ella le gusta la gasolina"),
+        Respuesta(texto="Es Gasolina, de Daddy Yankee."),
+    ])
+    app.dependency_overrides[router_agente.modelo_del_agente] = lambda: modelo
+    app.dependency_overrides[router_agente.servicio_del_agente] = lambda: ServicioSimulado()
+    respuesta = cliente.post(
+        "/api/agente/en-vivo", json={"mensajes": usuario("la de dame más gasolina")}
+    )
+    assert respuesta.status_code == 200
+    assert respuesta.headers["content-type"].startswith("application/x-ndjson")
+    lista = eventos(respuesta)
+    pasos = [e["paso"]["tipo"] for e in lista if e["evento"] == "paso"]
+    assert pasos == ["router", "decision", "herramienta", "decision", "respuesta"]
+    assert lista[-1]["evento"] == "fin"
+    final = lista[-1]["respuesta"]
+    assert (final["ruta"], final["accion"]) == ("identificar", "responder")
+    assert final["resultado"]["titulo"] == "Gasolina"
+    # Los pasos en vivo son los mismos que quedan en la respuesta y en el registro.
+    assert [e["paso"] for e in lista[:-1]] == final["pasos"]
+    assert leer_registro(cliente.app.dependency_overrides[router_agente.limites_del_agente]())[
+        -1
+    ]["id"] == final["id"]
+
+
+def test_en_vivo_con_servicio_caido_termina_con_el_mensaje_claro(cliente):
+    app.dependency_overrides[router_agente.modelo_del_agente] = lambda: ModeloSimulado(
+        turnos=[llamar("identificar_cancion", fragmento="a ella le gusta la gasolina")]
+    )
+    app.dependency_overrides[router_agente.servicio_del_agente] = lambda: ServicioSimulado(
+        falla=True
+    )
+    lista = eventos(
+        cliente.post("/api/agente/en-vivo", json={"mensajes": usuario("dame más gasolina")})
+    )
+    assert "error" in [e["paso"]["tipo"] for e in lista if e["evento"] == "paso"]
+    assert lista[-1]["evento"] == "fin"
+    assert lista[-1]["respuesta"]["respuesta"] == agente.SERVICIO_CAIDO
+
+
+def test_en_vivo_avisa_si_el_agente_falla_sin_respuesta(cliente, monkeypatch):
+    def falla(*args, **kwargs):
+        raise RuntimeError("algo inesperado")
+
+    monkeypatch.setattr(router_agente, "atender", falla)
+    app.dependency_overrides[router_agente.modelo_del_agente] = lambda: ModeloSimulado()
+    lista = eventos(cliente.post("/api/agente/en-vivo", json={"mensajes": usuario("hola")}))
+    assert lista == [
+        {"evento": "error", "detalle": "El agente tuvo un error inesperado. Intenta de nuevo."}
+    ]
+
+
+def test_en_vivo_rechaza_una_conversacion_invalida(cliente):
+    app.dependency_overrides[router_agente.modelo_del_agente] = lambda: ModeloSimulado()
+    respuesta = cliente.post("/api/agente/en-vivo", json={"mensajes": []})
+    assert respuesta.status_code == 422

@@ -161,13 +161,18 @@ def _especialista(
 
 
 def atender(
-    mensajes: list[dict], modelo: ModeloDeLenguaje, servicio: ServicioMusiq, limites: dict
+    mensajes: list[dict],
+    modelo: ModeloDeLenguaje,
+    servicio: ServicioMusiq,
+    limites: dict,
+    al_paso=None,
 ) -> dict:
     """Atiende el último pedido de la conversación y guarda su registro.
 
-    La conversación debe estar validada con `error_de_los_mensajes`.
+    La conversación debe estar validada con `error_de_los_mensajes`. `al_paso` recibe cada
+    paso apenas ocurre, para mostrarlos en vivo.
     """
-    registro = Registro(mensajes)
+    registro = Registro(mensajes, al_paso)
     try:
         resultado = _atender(mensajes, modelo, servicio, limites, registro)
     finally:
