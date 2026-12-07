@@ -200,10 +200,21 @@ El modelo de lenguaje, los límites y los tiempos de espera están en la secció
 `params.yaml`. Cada ejecución queda en `logs/agente.jsonl` (no se sube a Git); los registros de
 los casos de prueba del informe están en `docs/evidencias/`.
 
-Las pruebas del agente usan un modelo simulado: no necesitan clave ni internet.
+**Modelo local de respaldo (opcional):** si fallan todos los modelos de Gemini, el agente sigue
+con un modelo local en [Ollama](https://ollama.com). Con `modelo_local.activo: true` en
+`params.yaml`, descarga el modelo y deja Ollama corriendo:
 
 ```bash
-python -m pytest backend/tests/test_agente.py backend/tests/test_modelo_gemini.py
+ollama pull qwen2.5:3b
+ollama serve
+```
+
+Sin Ollama, el agente funciona igual con Gemini; solo se pierde ese respaldo.
+
+Las pruebas del agente usan modelos simulados: no necesitan clave, internet ni Ollama.
+
+```bash
+python -m pytest backend/tests/test_agente.py backend/tests/test_modelo_gemini.py backend/tests/test_modelo_local.py
 ```
 
 ## Flujo de trabajo

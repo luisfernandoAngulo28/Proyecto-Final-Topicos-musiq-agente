@@ -15,12 +15,12 @@ en la arquitectura e iterativo. Los diagramas UML están en Enterprise Architect
 | Análisis | Diagrama de actividad del flujo y diagrama de secuencia del caso de prueba 1 | §3 y §3.1 |
 | Diseño | Patrones agénticos, diagramas de componentes, de clases y de despliegue | §3.2 a §3.4 y §4 |
 | Implementación | Código del agente, integración, decisión del modelo, límites, registro e instalación | §5 a §7 y README |
-| Pruebas | Matriz de 5 casos con Gemini real, registros de ejecución y 328 pruebas automáticas | §8 |
+| Pruebas | Matriz de 5 casos con Gemini real, registros de ejecución, prueba con el modelo local y 340 pruebas automáticas | §8 |
 
 **Iteraciones:** (1) agente con router, especialistas y herramientas; (2) límites, validación y
 registro con los 5 casos de prueba; (3) fallos reales encontrados en las pruebas (tiempos de espera,
 cuota y saturación de Gemini, búsqueda por palabras completas); (4) pasos en vivo, «Cómo lo decidió»
-y mejoras de la interfaz.
+y mejoras de la interfaz; (5) modelo local de respaldo con Ollama, probado con los mismos 5 casos.
 
 ## 1. Proyecto base
 
@@ -280,6 +280,7 @@ El modelo de lenguaje decide en dos momentos:
 | Espera al modelo y a la API | 30 s y 20 s | `agente.timeout_modelo` y `agente.timeout_servicio` |
 | Reintentos a Gemini | Hasta 3, solo si responde 500 o 503 | `ModeloGemini` en `modelo.py` |
 | Cuota agotada (429) o modelo caído (5xx, tiempo de espera) | Pasa al siguiente modelo de la lista y pausa el que falló (1 h si es cuota, 5 min si está caído); si todos fallan, lo dice al usuario | `agente.modelos_respaldo` y `ModeloGemini` |
+| Fallan todos los modelos de Gemini | Sigue con el modelo local `qwen2.5:3b` en Ollama, con 120 s de espera | `agente.modelo_local` |
 | Validación del fragmento | La del primer parcial: texto vacío, más de 1000 caracteres o menos de 3 palabras | `POST /api/predict` |
 
 **Validación de entrada:** `error_de_los_mensajes` en `agente.py` rechaza con 422 la
@@ -318,6 +319,31 @@ Git). El modelo principal es `gemini-3.8-flash`, con tres de respaldo en este or
   `backend/app/agente/modelo.py`. El agente usa las interfaces `ModeloDeLenguaje` y `Sesion`, y
   las pruebas las reemplazan por un modelo simulado.
 
+### 7.1 Modelo local de respaldo (Ollama)
+
+Si fallan los cuatro modelos de Gemini (sin cuota, saturados o sin internet), el agente sigue con un
+modelo local servido por **Ollama** (`backend/app/agente/modelo_local.py`). `ModeloOllama`
+implementa la misma interfaz `ModeloDeLenguaje`, así que el agente no cambió: `ModeloConRespaldo`
+usa Gemini primero y, si falla, el modelo local, incluso a mitad de una conversación (le pasa los
+turnos con herramientas que ya ocurrieron). Los modelos pequeños casi no usan las llamadas nativas a
+herramientas, pero sí siguen una salida JSON con esquema: el modelo local elige la acción y la
+herramienta de una lista cerrada.
+
+Se probaron dos modelos con los mismos 5 casos, solo con el procesador. Registros:
+[`docs/evidencias/registros_modelo_local.jsonl`](evidencias/registros_modelo_local.jsonl).
+
+| Caso | qwen2.5:1.5b | qwen2.5:3b (elegido) |
+|---|---|---|
+| 1. Válido | No usó la herramienta | `identificar_cancion` → «Gasolina», 100 %. 62,7 s |
+| 2. Otra ruta | Se colgó hasta el tiempo límite | `buscar_en_catalogo("Maná")` → 7 canciones. 53,3 s |
+| 3. Incompleto | Pidió la letra | Pidió un fragmento sin llamar al clasificador. 17,9 s |
+| 4. Fuera de alcance | Correcto | Correcto, sin herramientas. 6,6 s |
+| 5. Servicio caído | No intentó la herramienta | Intentó la herramienta y dio el mensaje claro. 21,6 s |
+
+Para comprobar el respaldo real se configuró Gemini con un modelo que no existe: el caso 1 lo
+resolvió el modelo local solo (router, herramienta y respuesta) en 47,6 s. Se activa con
+`modelo_local.activo: true` en `params.yaml` y necesita `ollama serve` corriendo.
+
 ## 8. Pruebas y evidencias
 
 ### 8.1 Casos reproducibles con Gemini real
@@ -355,7 +381,7 @@ están en [`docs/evidencias/registros_problemas.jsonl`](evidencias/registros_pro
 
 ### 8.3 Pruebas automáticas
 
-`backend/tests/test_agente.py` y `backend/tests/test_modelo_gemini.py` suman **38 pruebas**. Usan
+`backend/tests/test_agente.py`, `test_modelo_gemini.py` y `test_modelo_local.py` suman **50 pruebas**. Usan
 un modelo y un servicio simulados, así que no gastan cuota.
 
 **Escenarios del agente:**
@@ -363,7 +389,8 @@ un modelo y un servicio simulados, así que no gastan cuota.
 - la confianza baja que lleva a pedir otra línea;
 - el límite de 3 herramientas;
 - el modelo caído y la cuota agotada;
-- una ruta desconocida.
+- una ruta desconocida;
+- el paso de Gemini al modelo local, también a mitad de una conversación.
 
 **Registro, validación y endpoint:**
 - el contenido del registro;
@@ -376,7 +403,7 @@ un modelo y un servicio simulados, así que no gastan cuota.
   incluido el cambio al modelo de respaldo cuando uno agota su cuota o no responde, y la
   pausa del modelo que falló.
 
-Con las del primer parcial y las del modo reto, pasan **328 pruebas**:
+Con las del primer parcial y las del modo reto, pasan **340 pruebas**:
 
 ```bash
 python -m pytest
