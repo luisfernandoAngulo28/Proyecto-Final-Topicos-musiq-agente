@@ -3,6 +3,25 @@
 **Proyecto final de Tópicos y Programación Avanzada** · Luis Fernando Angulo Heredia
 (`luisfernandoAngulo28`)
 
+## Proceso de desarrollo (PUDS)
+
+El trabajo siguió el Proceso Unificado de Desarrollo de Software: guiado por casos de uso, centrado
+en la arquitectura e iterativo. Los diagramas UML están en Enterprise Architect
+([`docs/diagramas/Proyecto_Topicos.eap`](diagramas/Proyecto_Topicos.eap)).
+
+| Flujo de trabajo | Artefactos | Dónde está |
+|---|---|---|
+| Requisitos | Caso de uso, diagrama de casos de uso y casos de uso expandidos CU1 a CU5 | §2, §2.1 y §2.2 |
+| Análisis | Diagrama de actividad del flujo y diagrama de secuencia del caso de prueba 1 | §3 y §3.1 |
+| Diseño | Patrones agénticos, diagramas de componentes, de clases y de despliegue | §3.2 a §3.4 y §4 |
+| Implementación | Código del agente, integración, decisión del modelo, límites, registro e instalación | §5 a §7 y README |
+| Pruebas | Matriz de 5 casos con Gemini real, registros de ejecución y 328 pruebas automáticas | §8 |
+
+**Iteraciones:** (1) agente con router, especialistas y herramientas; (2) límites, validación y
+registro con los 5 casos de prueba; (3) fallos reales encontrados en las pruebas (tiempos de espera,
+cuota y saturación de Gemini, búsqueda por palabras completas); (4) pasos en vivo, «Cómo lo decidió»
+y mejoras de la interfaz.
+
 ## 1. Proyecto base
 
 El agente se construye sobre **Musiq**, la aplicación del primer parcial: identifica una canción
@@ -40,6 +59,96 @@ Los diagramas UML (casos de uso y actividad) están hechos en Enterprise Archite
 | CU3. Responder la pregunta del agente | Un pedido sin letra, o una letra que el clasificador no reconoce con seguridad | Pide un fragmento o una línea más con `pedir_mas_informacion` | Una pregunta concreta; con la respuesta, vuelve a CU1 (caso 3) |
 | CU4. Pedido fuera de alcance | Algo que no es una canción | Router → «fuera de alcance»; no usa herramientas | Respuesta fija que explica qué puede hacer (caso 4) |
 | CU5. Ver cómo lo decidió | Abrir «Cómo lo decidió» o mirar los pasos mientras piensa | Envía cada paso en vivo y guarda el registro | Ruta, decisiones, herramientas, resultados, errores y modelo de cada paso |
+
+### 2.2 Casos de uso expandidos
+
+#### CU1. Identificar una canción con un fragmento de letra
+
+- **Actores:** Principal: Usuario. Secundarios: Gemini y el servicio de predicción del primer parcial.
+- **Propósito:** Saber el título y el artista de una canción a partir de un fragmento de su letra.
+- **Precondiciones:** La API y el frontend están encendidos, el modelo del primer parcial está cargado y GEMINI_API_KEY está configurada.
+- **Flujo principal:**
+  1. El usuario escribe o dicta en la pestaña Agente un mensaje con parte de la letra.
+  2. La pantalla envía la conversación a POST /api/agente/en-vivo.
+  3. La API valida la conversación: roles, hasta 10 mensajes y 1000 caracteres.
+  4. El router (Gemini) clasifica la intención como «identificar» y explica el motivo.
+  5. El especialista decide llamar a identificar_cancion con solo la parte que es letra.
+  6. El agente llama a POST /api/predict y recibe título, artista, probabilidad y frase parecida.
+  7. Gemini observa el resultado y decide responder.
+  8. El agente responde con la canción; la pantalla muestra la tarjeta del clasificador y «Cómo lo decidió».
+  9. La ejecución queda en logs/agente.jsonl.
+- **Flujos alternativos:**
+  - 3a. La conversación no es válida: responde 422 con un mensaje claro.
+  - 5a. El pedido no trae letra: el agente pide un fragmento (CU3).
+  - 6a. El clasificador devuelve confianza baja o el fragmento tiene menos de 3 palabras: no afirma la canción y pide otra línea (CU3).
+  - 6b. El servicio de predicción no responde: «El servicio que identifica las canciones no está disponible en este momento».
+  - 4a/7a. Gemini no responde o agotó su cuota: prueba los modelos de respaldo; si todos fallan, lo dice con un mensaje claro.
+  - 5b. Ya usó 3 herramientas: informa que alcanzó el límite.
+- **Postcondiciones:** El usuario recibe una canción que devolvió el clasificador, nunca una inventada por el modelo de lenguaje, y la ejecución queda registrada.
+- **Verificación:** Casos de prueba 1 y 5.
+
+#### CU2. Consultar las canciones de un artista en el catálogo
+
+- **Actores:** Principal: Usuario. Secundarios: Gemini y el catálogo del primer parcial.
+- **Propósito:** Saber qué canciones de un artista, o con cierto título, reconoce el sistema.
+- **Precondiciones:** Las mismas que CU1.
+- **Flujo principal:**
+  1. El usuario pregunta por un artista o un título.
+  2. La pantalla envía la conversación y la API la valida.
+  3. El router clasifica la intención como «catálogo».
+  4. El especialista llama a buscar_en_catalogo con el artista o el título.
+  5. La herramienta consulta GET /api/catalogo y compara palabras completas, sin tildes.
+  6. Gemini responde con la lista encontrada (hasta 10 canciones).
+- **Flujos alternativos:**
+  - 5a. No hay coincidencias: lo dice sin inventar canciones.
+  - 5b. El servicio no responde: mensaje claro de servicio no disponible.
+- **Postcondiciones:** La lista contiene solo canciones que están en el catálogo.
+- **Verificación:** Caso de prueba 2.
+
+#### CU3. Responder la pregunta del agente cuando falta información
+
+- **Actores:** Principal: Usuario. Secundario: Gemini.
+- **Propósito:** Completar la información que el agente necesita para identificar la canción.
+- **Precondiciones:** El pedido no trae letra suficiente, o el clasificador devolvió confianza baja (extiende a CU1).
+- **Flujo principal:**
+  1. El especialista decide pedir_mas_informacion.
+  2. La pantalla muestra la pregunta, por ejemplo «dime algún fragmento de la letra que recuerdes».
+  3. El usuario responde con más letra.
+  4. La conversación completa vuelve al agente y continúa en CU1 desde el paso 2.
+- **Flujos alternativos:**
+  - 3a. El usuario cambia de tema: el router elige la ruta que corresponda.
+  - 3b. La conversación supera 10 mensajes: la pantalla envía los últimos 10.
+- **Postcondiciones:** El agente no afirmó una canción dudosa: primero pidió más información.
+- **Verificación:** Caso de prueba 3.
+
+#### CU4. Recibir el aviso de pedido fuera de alcance
+
+- **Actores:** Principal: Usuario. Secundario: Gemini (solo el router).
+- **Propósito:** Que el agente aclare qué puede hacer cuando le piden otra cosa.
+- **Precondiciones:** Las mismas que CU1.
+- **Flujo principal:**
+  1. El usuario pide algo ajeno a las canciones, por ejemplo el clima.
+  2. La API valida la conversación.
+  3. El router clasifica la intención como «fuera de alcance» y explica el motivo.
+  4. El agente responde con un mensaje fijo: identifica canciones y consulta el catálogo.
+- **Flujos alternativos:**
+  - 3a. El router devuelve una ruta desconocida: se trata como fuera de alcance.
+- **Postcondiciones:** No se ejecutó ninguna herramienta; el registro guarda la ruta y el motivo.
+- **Verificación:** Caso de prueba 4.
+
+#### CU5. Ver cómo lo decidió (pasos en vivo y registro)
+
+- **Actores:** Principal: Usuario.
+- **Propósito:** Comprobar de dónde salió la respuesta del agente.
+- **Precondiciones:** Hay un pedido en curso o una respuesta del agente en la pantalla.
+- **Flujo principal:**
+  1. Mientras el agente trabaja, la pantalla muestra cada paso que llega en vivo y qué hace ahora.
+  2. Al terminar, el usuario abre «Cómo lo decidió» debajo de la respuesta.
+  3. Ve la línea de tiempo: router con su motivo, decisiones, herramientas con argumentos y resultado, errores, modelo de Gemini y tiempo de cada paso.
+- **Flujos alternativos:**
+  - 1a. La conexión se corta antes de terminar: la pantalla lo avisa y ofrece Reintentar.
+- **Postcondiciones:** El mismo registro, con el mismo id, está en logs/agente.jsonl.
+- **Verificación:** Todos los casos: cada uno tiene su registro en docs/evidencias/.
 
 ## 3. Flujo del agente
 
