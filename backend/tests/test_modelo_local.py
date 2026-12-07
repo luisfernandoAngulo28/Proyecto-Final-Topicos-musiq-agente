@@ -175,3 +175,16 @@ def test_crear_modelo_segun_la_configuracion(monkeypatch, clave, activo, esperad
         monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     modelo = router_agente.crear_modelo()
     assert (type(modelo).__name__ if modelo else None) == esperado
+
+
+def test_ollama_informa_los_tokens(monkeypatch):
+    def post(url, json=None, timeout=None):
+        return httpx.Response(200, json={
+            "message": {"role": "assistant", "content": '{"ruta": "catalogo", "motivo": "x"}'},
+            "prompt_eval_count": 90, "eval_count": 12,
+        }, request=httpx.Request("POST", url))
+
+    monkeypatch.setattr(httpx, "post", post)
+    modelo = ModeloOllama("qwen")
+    modelo.clasificar("router", "hola", {"type": "object"})
+    assert modelo.ultimo_uso == {"tokens_entrada": 90, "tokens_salida": 12}

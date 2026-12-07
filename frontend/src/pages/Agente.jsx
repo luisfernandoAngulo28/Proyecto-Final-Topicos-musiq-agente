@@ -112,6 +112,7 @@ function resumirResultadoHerramienta(resultado) {
 
 const TIPOS_DE_PASO = {
   router: 'Router',
+  aclaracion: 'Aclaración',
   decision: 'Decisión',
   herramienta: 'Herramienta',
   limite: 'Límite',
@@ -122,7 +123,13 @@ const TIPOS_DE_PASO = {
 function describirPaso(paso) {
   switch (paso.tipo) {
     case 'router':
-      return `Eligió «${RUTAS[paso.ruta] ?? paso.ruta}»: ${paso.motivo}`
+      return `Eligió «${RUTAS[paso.ruta] ?? paso.ruta}»${
+        paso.confianza != null ? ` (confianza ${Math.round(paso.confianza * 100)} %)` : ''
+      }: ${paso.motivo}`
+    case 'aclaracion':
+      return `Confianza ${Math.round(paso.confianza * 100)} % bajo el umbral de ${Math.round(
+        paso.umbral * 100,
+      )} %: no adivina, pide una aclaración`
     case 'decision':
       return paso.accion === 'herramienta'
         ? `Decide llamar a ${paso.herramienta}`
@@ -146,6 +153,7 @@ function describirPaso(paso) {
 function actividadActual(pasos) {
   const ultimo = pasos.at(-1)
   if (!ultimo) return 'El router está leyendo tu pedido…'
+  if (ultimo.tipo === 'aclaracion') return 'Preparando la pregunta…'
   if (ultimo.tipo === 'router') {
     return ultimo.ruta === 'fuera_de_alcance'
       ? 'Preparando la respuesta…'
@@ -196,6 +204,15 @@ function Registro({ datos }) {
         <span className="nota">
           {herramientas} {herramientas === 1 ? 'herramienta' : 'herramientas'} · {total.toFixed(1)}{' '}
           s
+          {datos.uso && (
+            <>
+              {' '}
+              · {datos.uso.llamadas_modelo}{' '}
+              {datos.uso.llamadas_modelo === 1 ? 'llamada al modelo' : 'llamadas al modelo'}
+              {datos.uso.tokens_entrada + datos.uso.tokens_salida > 0 &&
+                ` · ${(datos.uso.tokens_entrada + datos.uso.tokens_salida).toLocaleString('es')} tokens`}
+            </>
+          )}
         </span>
       </div>
       <details className="registro-agente">

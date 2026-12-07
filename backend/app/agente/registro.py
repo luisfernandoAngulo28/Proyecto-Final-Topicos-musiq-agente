@@ -19,6 +19,8 @@ class Registro:
         self.id = uuid.uuid4().hex[:12]
         # Para mostrar los pasos en vivo: se llama con cada paso apenas ocurre.
         self.al_paso = al_paso
+        # Llamadas al modelo en esta ejecución: el router y cada turno del especialista.
+        self.llamadas_modelo = 0
         self.inicio = time.perf_counter()
         self.datos = {
             "id": self.id,

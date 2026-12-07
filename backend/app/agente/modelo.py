@@ -5,6 +5,7 @@ simulado, así que no gastan cuota ni necesitan clave.
 """
 
 import json
+import threading
 import time
 from dataclasses import dataclass, field
 from typing import Any, Protocol
@@ -118,6 +119,8 @@ class ModeloGemini:
         self.modelos = [nombre, *respaldo]
         self.nombre = nombre
         self._pausado_hasta: dict[str, float] = {}
+        # Tokens de la última llamada, por hilo: cada pedido a la API corre en su propio hilo.
+        self._uso = threading.local()
         self._cliente = genai.Client(
             api_key=api_key,
             http_options=types.HttpOptions(
@@ -162,7 +165,18 @@ class ModeloGemini:
                     continue
                 raise ModeloNoDisponibleError(f"No se pudo consultar a Gemini: {e}") from e
             self.nombre = modelo
+            meta = getattr(respuesta, "usage_metadata", None)
+            self._uso.valor = {
+                "tokens_entrada": getattr(meta, "prompt_token_count", None) or 0,
+                "tokens_salida": (getattr(meta, "candidates_token_count", None) or 0)
+                + (getattr(meta, "thoughts_token_count", None) or 0),
+            } if meta else None
             return respuesta
+
+    @property
+    def ultimo_uso(self) -> dict | None:
+        """Tokens de entrada y salida de la última llamada de este hilo."""
+        return getattr(self._uso, "valor", None)
 
     def clasificar(self, instrucciones: str, texto: str, esquema: dict) -> dict:
         """Una sola respuesta en JSON con el esquema dado (usada por el router)."""

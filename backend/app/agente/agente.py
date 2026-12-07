@@ -30,15 +30,20 @@ Lee la conversación y elige la ruta del último pedido del usuario:
 - "catalogo": pregunta qué canciones o artistas conoce el sistema, o si está una canción.
 - "fuera_de_alcance": cualquier otra cosa (clima, tareas, recomendaciones, letras completas,
   canciones en otros idiomas, charla general).
-Explica el motivo en una frase corta."""
+Explica el motivo en una frase corta.
+Indica tu confianza entre 0 y 1. Usa menos de 0,5 si el mensaje no dice qué quiere (por ejemplo
+«hola», «tengo una duda» o «ayuda»): en ese caso no adivines la ruta. Si pide encontrar o
+identificar una canción, aunque todavía no dé la letra, la ruta es "identificar" con confianza alta:
+el especialista le pedirá la letra."""
 
 ESQUEMA_ROUTER = {
     "type": "object",
     "properties": {
         "ruta": {"type": "string", "enum": list(RUTAS)},
         "motivo": {"type": "string"},
+        "confianza": {"type": "number", "minimum": 0, "maximum": 1},
     },
-    "required": ["ruta", "motivo"],
+    "required": ["ruta", "motivo", "confianza"],
 }
 
 INSTRUCCIONES_IDENTIFICAR = """\
@@ -65,6 +70,12 @@ ESPECIALISTAS = {
     "catalogo": (INSTRUCCIONES_CATALOGO, [BUSCAR_CATALOGO, PEDIR_INFORMACION]),
 }
 
+# Como en el ejemplo de router del curso: si el router no está seguro, no adivina, pide aclaración.
+UMBRAL_ROUTER = 0.6
+ACLARACION = (
+    "¿Qué necesitas? Puedo identificar una canción si me escribes un pedazo de su letra, o "
+    "decirte qué canciones de un artista conoce Musiq."
+)
 FUERA_DE_ALCANCE = (
     "Solo puedo ayudarte a encontrar una canción en español a partir de su letra o a "
     "consultar qué canciones conoce Musiq. Escríbeme un pedazo de la letra que recuerdes."
@@ -112,7 +123,12 @@ def _transcripcion(mensajes: list[dict]) -> str:
 
 def _final(registro: Registro, ruta: str | None, accion: str, respuesta: str, **extra) -> dict:
     registro.paso("respuesta", accion=accion)
-    datos = registro.cerrar(ruta=ruta, accion=accion, respuesta=respuesta, **extra)
+    uso = {
+        "llamadas_modelo": registro.llamadas_modelo,
+        "tokens_entrada": sum(p.get("tokens_entrada", 0) for p in registro.datos["pasos"]),
+        "tokens_salida": sum(p.get("tokens_salida", 0) for p in registro.datos["pasos"]),
+    }
+    datos = registro.cerrar(ruta=ruta, accion=accion, respuesta=respuesta, uso=uso, **extra)
     return {
         "id": registro.id,
         "ruta": ruta,
@@ -121,6 +137,7 @@ def _final(registro: Registro, ruta: str | None, accion: str, respuesta: str, **
         "herramientas": [p["nombre"] for p in datos["pasos"] if p["tipo"] == "herramienta"],
         "resultado": extra.get("resultado"),
         "pasos": datos["pasos"],
+        "uso": uso,
     }
 
 
@@ -134,8 +151,11 @@ def _especialista(
     ultimo = None
     while True:
         respuesta = sesion.responder()
+        registro.llamadas_modelo += 1
+        # Los tokens son de la llamada completa: se anotan solo en la primera decisión del turno.
+        uso = _uso(modelo)
         if not respuesta.llamadas:
-            registro.paso("decision", accion="responder", modelo=modelo.nombre)
+            registro.paso("decision", accion="responder", modelo=modelo.nombre, **uso)
             return _final(registro, ruta, "responder", respuesta.texto or LIMITE_ALCANZADO,
                           resultado=ultimo)
         resultados: list[tuple[Llamada, dict]] = []
@@ -143,14 +163,15 @@ def _especialista(
             if llamada.nombre == PEDIR_INFORMACION.nombre:
                 pregunta = str(llamada.argumentos.get("pregunta") or LIMITE_ALCANZADO)
                 registro.paso("decision", accion="pedir_informacion", pregunta=pregunta,
-                              modelo=modelo.nombre)
+                              modelo=modelo.nombre, **uso)
                 return _final(registro, ruta, "pedir_informacion", pregunta, resultado=ultimo)
             if usadas >= limites["max_herramientas"]:
                 registro.paso("limite", maximo=limites["max_herramientas"])
                 return _final(registro, ruta, "limite", LIMITE_ALCANZADO, resultado=ultimo)
             usadas += 1
             registro.paso("decision", accion="herramienta", herramienta=llamada.nombre,
-                          modelo=modelo.nombre)
+                          modelo=modelo.nombre, **uso)
+            uso = {}
             resultado = servicio.ejecutar(llamada)
             registro.paso("herramienta", nombre=llamada.nombre, argumentos=llamada.argumentos,
                           resultado=resultado)
@@ -186,11 +207,18 @@ def _atender(mensajes, modelo, servicio, limites, registro) -> dict:
                                      ESQUEMA_ROUTER)
     except ModeloNoDisponibleError as e:
         return _error_del_modelo(registro, None, e)
+    registro.llamadas_modelo += 1
 
     ruta = decision.get("ruta")
     if ruta not in RUTAS:
         ruta = "fuera_de_alcance"
-    registro.paso("router", ruta=ruta, motivo=decision.get("motivo", ""), modelo=modelo.nombre)
+    confianza = _confianza(decision)
+    umbral = limites.get("umbral_router", UMBRAL_ROUTER)
+    registro.paso("router", ruta=ruta, motivo=decision.get("motivo", ""), confianza=confianza,
+                  modelo=modelo.nombre, **_uso(modelo))
+    if confianza < umbral:
+        registro.paso("aclaracion", confianza=confianza, umbral=umbral)
+        return _final(registro, ruta, "pedir_informacion", ACLARACION)
     if ruta == "fuera_de_alcance":
         return _final(registro, ruta, "responder", FUERA_DE_ALCANCE)
 
@@ -201,6 +229,19 @@ def _atender(mensajes, modelo, servicio, limites, registro) -> dict:
         return _final(registro, ruta, "error", SERVICIO_CAIDO)
     except ModeloNoDisponibleError as e:
         return _error_del_modelo(registro, ruta, e)
+
+
+def _confianza(decision: dict) -> float:
+    """Confianza del router entre 0 y 1; si falta o no es un número, se asume segura."""
+    try:
+        return round(min(max(float(decision.get("confianza", 1.0)), 0.0), 1.0), 2)
+    except (TypeError, ValueError):
+        return 1.0
+
+
+def _uso(modelo) -> dict:
+    """Tokens de la última llamada al modelo, si el modelo los informa."""
+    return dict(getattr(modelo, "ultimo_uso", None) or {})
 
 
 def _error_del_modelo(registro, ruta: str | None, error: ModeloNoDisponibleError) -> dict:

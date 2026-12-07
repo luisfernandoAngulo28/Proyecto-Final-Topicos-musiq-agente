@@ -158,3 +158,17 @@ def test_un_modelo_que_fallo_queda_en_pausa(monkeypatch):
     modelo.clasificar("router", "otra vez", {"type": "object"})
     # El segundo pedido no vuelve a esperar al modelo que falló.
     assert pedidos == ["principal", "respaldo-1", "respaldo-1"]
+
+
+def test_guarda_los_tokens_de_la_ultima_llamada(monkeypatch):
+    modelo = ModeloGemini("principal", "clave-falsa", 5)
+
+    def generar(model, contents, config):
+        r = respuesta_con(types.Part.from_text(text='{"ruta": "catalogo", "motivo": "x"}'))
+        r.usage_metadata = types.GenerateContentResponseUsageMetadata(
+            prompt_token_count=120, candidates_token_count=15, thoughts_token_count=5)
+        return r
+
+    monkeypatch.setattr(modelo._cliente.models, "generate_content", generar)
+    modelo.clasificar("router", "hola", {"type": "object"})
+    assert modelo.ultimo_uso == {"tokens_entrada": 120, "tokens_salida": 20}

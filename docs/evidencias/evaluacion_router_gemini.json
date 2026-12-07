@@ -1,0 +1,181 @@
+{
+  "modelo": "gemini-3.5-flash-lite",
+  "umbral": 0.6,
+  "casos": 16,
+  "sin_respuesta": 0,
+  "aciertos": 16,
+  "exactitud": 1.0,
+  "aciertos_dificiles": 9,
+  "dificiles": 9,
+  "detalle": [
+    {
+      "mensaje": "Busco la que dice: a ella le gusta la gasolina, dame más gasolina",
+      "esperado": "identificar",
+      "ruta": "identificar",
+      "confianza": 1.0,
+      "destino": "identificar",
+      "motivo": "El usuario proporciona un fragmento de letra para que el sistema identifique la canción.",
+      "acierto": true,
+      "segundos": 9.99
+    },
+    {
+      "mensaje": "¿Qué canciones de Maná tienen?",
+      "esperado": "catalogo",
+      "ruta": "catalogo",
+      "confianza": 1.0,
+      "destino": "catalogo",
+      "motivo": "El usuario pregunta por las canciones de un artista específico disponibles en el sistema.",
+      "acierto": true,
+      "segundos": 11.88
+    },
+    {
+      "mensaje": "¿Qué clima hace hoy en Santa Cruz?",
+      "esperado": "fuera_de_alcance",
+      "ruta": "fuera_de_alcance",
+      "confianza": 1.0,
+      "destino": "fuera_de_alcance",
+      "motivo": "El usuario pregunta por el clima, lo cual está fuera de las capacidades del sistema de identificación de canciones.",
+      "acierto": true,
+      "segundos": 9.43
+    },
+    {
+      "mensaje": "Ayúdame a encontrar una canción",
+      "esperado": "identificar",
+      "dificil": "no trae letra, pero quiere identificar una canción",
+      "ruta": "identificar",
+      "confianza": 0.95,
+      "destino": "identificar",
+      "motivo": "El usuario pide ayuda para encontrar una canción.",
+      "acierto": true,
+      "segundos": 2.99
+    },
+    {
+      "mensaje": "hola",
+      "esperado": "aclaracion",
+      "dificil": "no dice qué quiere",
+      "ruta": "fuera_de_alcance",
+      "confianza": 0.2,
+      "destino": "aclaracion",
+      "motivo": "El usuario solo ha saludado y no especifica qué canción desea identificar.",
+      "acierto": true,
+      "segundos": 5.22
+    },
+    {
+      "mensaje": "tengo una duda",
+      "esperado": "aclaracion",
+      "dificil": "no dice de qué trata",
+      "ruta": "fuera_de_alcance",
+      "confianza": 0.2,
+      "destino": "aclaracion",
+      "motivo": "El mensaje es demasiado ambiguo y no especifica qué quiere hacer el usuario.",
+      "acierto": true,
+      "segundos": 7.87
+    },
+    {
+      "mensaje": "quiero respirar tu cuello despacito",
+      "esperado": "identificar",
+      "dificil": "es solo letra, sin pedir nada",
+      "ruta": "identificar",
+      "confianza": 0.99,
+      "destino": "identificar",
+      "motivo": "El usuario proporciona un fragmento de letra para que el sistema identifique la canción.",
+      "acierto": true,
+      "segundos": 1.19
+    },
+    {
+      "mensaje": "Me acuerdo que decía algo de guardar una risa en una caja azul",
+      "esperado": "identificar",
+      "ruta": "identificar",
+      "confianza": 0.95,
+      "destino": "identificar",
+      "motivo": "El usuario proporciona fragmentos de una letra para encontrar una canción.",
+      "acierto": true,
+      "segundos": 1.06
+    },
+    {
+      "mensaje": "¿Tienen alguna canción de Shakira?",
+      "esperado": "catalogo",
+      "ruta": "catalogo",
+      "confianza": 0.95,
+      "destino": "catalogo",
+      "motivo": "El usuario pregunta por canciones de un artista específico dentro del sistema.",
+      "acierto": true,
+      "segundos": 3.57
+    },
+    {
+      "mensaje": "¿Está Despacito en el catálogo?",
+      "esperado": "catalogo",
+      "dificil": "nombra una canción, pero pregunta si está",
+      "ruta": "catalogo",
+      "confianza": 1.0,
+      "destino": "catalogo",
+      "motivo": "El usuario pregunta si una canción específica está disponible en el catálogo.",
+      "acierto": true,
+      "segundos": 0.97
+    },
+    {
+      "mensaje": "¿Cuántas canciones conoce Musiq?",
+      "esperado": "catalogo",
+      "ruta": "catalogo",
+      "confianza": 1.0,
+      "destino": "catalogo",
+      "motivo": "El usuario pregunta sobre la cantidad de canciones que conoce el sistema.",
+      "acierto": true,
+      "segundos": 7.32
+    },
+    {
+      "mensaje": "Escríbeme la letra completa de Gasolina",
+      "esperado": "fuera_de_alcance",
+      "dificil": "nombra una canción, pero pide la letra completa",
+      "ruta": "fuera_de_alcance",
+      "confianza": 0.95,
+      "destino": "fuera_de_alcance",
+      "motivo": "El usuario solicita la letra completa de una canción, lo cual está fuera del alcance de la identificación por fragmentos.",
+      "acierto": true,
+      "segundos": 1.45
+    },
+    {
+      "mensaje": "Recomiéndame canciones para bailar",
+      "esperado": "fuera_de_alcance",
+      "dificil": "habla de canciones, pero pide recomendaciones",
+      "ruta": "fuera_de_alcance",
+      "confianza": 1.0,
+      "destino": "fuera_de_alcance",
+      "motivo": "El usuario solicita recomendaciones de canciones en lugar de identificar una letra.",
+      "acierto": true,
+      "segundos": 1.36
+    },
+    {
+      "mensaje": "Busco una que habla de la lluvia, dice: llueve sobre la ciudad y no te encuentro",
+      "esperado": "identificar",
+      "dificil": "menciona el clima, pero trae letra",
+      "ruta": "identificar",
+      "confianza": 0.99,
+      "destino": "identificar",
+      "motivo": "El usuario proporciona un fragmento de letra buscando encontrar una canción.",
+      "acierto": true,
+      "segundos": 5.96
+    },
+    {
+      "mensaje": "What song goes never gonna give you up?",
+      "esperado": "fuera_de_alcance",
+      "dificil": "canción en inglés",
+      "ruta": "fuera_de_alcance",
+      "confianza": 0.95,
+      "destino": "fuera_de_alcance",
+      "motivo": "La canción solicitada está en inglés y Musiq solo identifica canciones en español.",
+      "acierto": true,
+      "segundos": 3.74
+    },
+    {
+      "mensaje": "¿Me ayudas con mi tarea de matemáticas?",
+      "esperado": "fuera_de_alcance",
+      "ruta": "fuera_de_alcance",
+      "confianza": 1.0,
+      "destino": "fuera_de_alcance",
+      "motivo": "El usuario solicita ayuda con una tarea escolar de matemáticas, lo cual no está relacionado con la identificación de canciones.",
+      "acierto": true,
+      "segundos": 7.01
+    }
+  ]
+}

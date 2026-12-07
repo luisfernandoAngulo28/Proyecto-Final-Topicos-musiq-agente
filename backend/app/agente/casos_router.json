@@ -1,0 +1,18 @@
+[
+  {"mensaje": "Busco la que dice: a ella le gusta la gasolina, dame más gasolina", "esperado": "identificar"},
+  {"mensaje": "¿Qué canciones de Maná tienen?", "esperado": "catalogo"},
+  {"mensaje": "¿Qué clima hace hoy en Santa Cruz?", "esperado": "fuera_de_alcance"},
+  {"mensaje": "Ayúdame a encontrar una canción", "esperado": "identificar", "dificil": "no trae letra, pero quiere identificar una canción"},
+  {"mensaje": "hola", "esperado": "aclaracion", "dificil": "no dice qué quiere"},
+  {"mensaje": "tengo una duda", "esperado": "aclaracion", "dificil": "no dice de qué trata"},
+  {"mensaje": "quiero respirar tu cuello despacito", "esperado": "identificar", "dificil": "es solo letra, sin pedir nada"},
+  {"mensaje": "Me acuerdo que decía algo de guardar una risa en una caja azul", "esperado": "identificar"},
+  {"mensaje": "¿Tienen alguna canción de Shakira?", "esperado": "catalogo"},
+  {"mensaje": "¿Está Despacito en el catálogo?", "esperado": "catalogo", "dificil": "nombra una canción, pero pregunta si está"},
+  {"mensaje": "¿Cuántas canciones conoce Musiq?", "esperado": "catalogo"},
+  {"mensaje": "Escríbeme la letra completa de Gasolina", "esperado": "fuera_de_alcance", "dificil": "nombra una canción, pero pide la letra completa"},
+  {"mensaje": "Recomiéndame canciones para bailar", "esperado": "fuera_de_alcance", "dificil": "habla de canciones, pero pide recomendaciones"},
+  {"mensaje": "Busco una que habla de la lluvia, dice: llueve sobre la ciudad y no te encuentro", "esperado": "identificar", "dificil": "menciona el clima, pero trae letra"},
+  {"mensaje": "What song goes never gonna give you up?", "esperado": "fuera_de_alcance", "dificil": "canción en inglés"},
+  {"mensaje": "¿Me ayudas con mi tarea de matemáticas?", "esperado": "fuera_de_alcance"}
+]

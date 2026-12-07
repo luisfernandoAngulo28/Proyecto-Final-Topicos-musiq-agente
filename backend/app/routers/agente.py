@@ -46,6 +46,7 @@ class RespuestaAgente(BaseModel):
     herramientas: list[str]
     resultado: dict | None
     pasos: list[Paso]
+    uso: dict | None = None  # llamadas al modelo y tokens de esta ejecución
 
 
 def limites_del_agente() -> dict:

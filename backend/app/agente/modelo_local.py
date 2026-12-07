@@ -6,6 +6,7 @@ fallan, sigue con el modelo local, incluso en medio de una conversación con her
 """
 
 import json
+import threading
 
 import httpx
 
@@ -128,6 +129,12 @@ class ModeloOllama:
         self.nombre = f"{nombre} (local)"
         self.url = url.rstrip("/")
         self.timeout = timeout_segundos
+        self._uso = threading.local()
+
+    @property
+    def ultimo_uso(self) -> dict | None:
+        """Tokens de entrada y salida de la última llamada de este hilo."""
+        return getattr(self._uso, "valor", None)
 
     def chat(self, mensajes: list[dict], herramientas=None, formato=None) -> dict:
         cuerpo = {
@@ -148,7 +155,12 @@ class ModeloOllama:
             raise ModeloNoDisponibleError(
                 f"El modelo local respondió {respuesta.status_code}: {respuesta.text[:200]}"
             )
-        return respuesta.json().get("message") or {}
+        datos = respuesta.json()
+        self._uso.valor = {
+            "tokens_entrada": datos.get("prompt_eval_count") or 0,
+            "tokens_salida": datos.get("eval_count") or 0,
+        }
+        return datos.get("message") or {}
 
     def clasificar(self, instrucciones: str, texto: str, esquema: dict) -> dict:
         """Una sola respuesta en JSON con el esquema dado (usada por el router)."""
@@ -220,6 +232,12 @@ class ModeloConRespaldo:
         self.principal = principal
         self.respaldo = respaldo
         self.nombre = principal.nombre
+
+    @property
+    def ultimo_uso(self) -> dict | None:
+        """Tokens de la última llamada, del modelo que respondió."""
+        modelo = self.respaldo if self.nombre == self.respaldo.nombre else self.principal
+        return getattr(modelo, "ultimo_uso", None)
 
     def clasificar(self, instrucciones: str, texto: str, esquema: dict) -> dict:
         try:

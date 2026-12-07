@@ -413,3 +413,80 @@ def test_en_vivo_rechaza_una_conversacion_invalida(cliente):
     app.dependency_overrides[router_agente.modelo_del_agente] = lambda: ModeloSimulado()
     respuesta = cliente.post("/api/agente/en-vivo", json={"mensajes": []})
     assert respuesta.status_code == 422
+
+
+# --- Confianza del router y uso por ejecución ---
+
+
+class RouterDudoso(ModeloSimulado):
+    def clasificar(self, instrucciones, texto, esquema):
+        return {"ruta": "identificar", "motivo": "no dice qué quiere", "confianza": 0.3}
+
+
+def test_router_poco_seguro_pide_una_aclaracion_sin_herramientas(limites):
+    servicio = ServicioSimulado()
+    resultado = agente.atender(usuario("hola, tengo una duda"), RouterDudoso(), servicio, limites)
+    assert resultado["accion"] == "pedir_informacion"
+    assert resultado["respuesta"] == agente.ACLARACION
+    assert [p["tipo"] for p in resultado["pasos"]] == ["router", "aclaracion", "respuesta"]
+    assert resultado["pasos"][0]["confianza"] == 0.3
+    assert servicio.llamadas == []
+
+
+def test_el_umbral_del_router_se_configura(limites):
+    limites["umbral_router"] = 0.2
+    modelo = RouterDudoso(turnos=[llamar("pedir_mas_informacion", pregunta="¿Qué dice la letra?")])
+    resultado = agente.atender(usuario("hola"), modelo, ServicioSimulado(), limites)
+    assert resultado["respuesta"] == "¿Qué dice la letra?"
+
+
+@pytest.mark.parametrize("valor", [None, "mucha", 7])
+def test_una_confianza_rara_no_rompe_el_router(valor):
+    assert 0 <= agente._confianza({"confianza": valor}) <= 1
+
+
+def test_la_respuesta_cuenta_las_llamadas_y_los_tokens(limites):
+    class ConUso(ModeloSimulado):
+        ultimo_uso = {"tokens_entrada": 100, "tokens_salida": 20}
+
+    modelo = ConUso(turnos=[
+        llamar("identificar_cancion", fragmento="a ella le gusta la gasolina"),
+        Respuesta(texto="Es Gasolina."),
+    ])
+    resultado = agente.atender(usuario("la de la gasolina"), modelo, ServicioSimulado(), limites)
+    assert resultado["uso"] == {"llamadas_modelo": 3, "tokens_entrada": 300, "tokens_salida": 60}
+    assert leer_registro(limites)[-1]["uso"]["llamadas_modelo"] == 3
+
+
+# --- Evaluación del router como clasificador ---
+
+
+def test_evaluar_router_calcula_la_exactitud():
+    from backend.app.agente.evaluar_router import CASOS, evaluar
+
+    class RouterGuion:
+        nombre = "guion"
+
+        def __init__(self, decisiones):
+            self.decisiones = list(decisiones)
+
+        def clasificar(self, instrucciones, texto, esquema):
+            return self.decisiones.pop(0)
+
+    casos = [
+        {"mensaje": "la de la gasolina", "esperado": "identificar"},
+        {"mensaje": "hola", "esperado": "aclaracion", "dificil": "no dice qué quiere"},
+        {"mensaje": "¿y el clima?", "esperado": "fuera_de_alcance"},
+    ]
+    resultado = evaluar(RouterGuion([
+        {"ruta": "identificar", "motivo": "letra", "confianza": 0.9},
+        {"ruta": "catalogo", "motivo": "saludo", "confianza": 0.2},  # bajo el umbral: aclaración
+        {"ruta": "catalogo", "motivo": "mal", "confianza": 0.9},
+    ]), casos, umbral=0.6, reintentos=0)
+    assert [d["destino"] for d in resultado["detalle"]] == ["identificar", "aclaracion", "catalogo"]
+    assert (resultado["aciertos"], resultado["exactitud"]) == (2, 0.667)
+    assert (resultado["aciertos_dificiles"], resultado["dificiles"]) == (1, 1)
+    # Los casos reales del archivo tienen el formato que espera el evaluador.
+    reales = json.loads(CASOS.read_text(encoding="utf-8"))
+    assert len(reales) >= 15
+    assert {c["esperado"] for c in reales} == {*agente.RUTAS, "aclaracion"}
