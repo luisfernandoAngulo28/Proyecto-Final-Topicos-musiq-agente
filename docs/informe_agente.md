@@ -25,11 +25,25 @@ bien ni recuerde la letra completa.
 | **Resultado verificable** | La canción y el artista que devuelve el clasificador del primer parcial, con su probabilidad y la frase del catálogo más parecida; o una pregunta concreta cuando falta información; o la lista de canciones del catálogo que coinciden. Cada respuesta incluye el registro de la ejecución. |
 | **Fuera de alcance** | Cualquier pedido que no sea identificar una canción o consultar el catálogo: el agente lo rechaza sin usar herramientas. |
 
+### 2.1 Casos de uso
+
+![Diagrama de casos de uso](diagramas/casos_uso.png)
+
+| Caso | Entrada del usuario | Qué hace el agente | Resultado verificable |
+|---|---|---|---|
+| CU1. Identificar una canción | Un fragmento de letra, aunque venga mezclado con el pedido | Router → «identificar»; llama a `identificar_cancion` con solo la letra | Canción, artista y probabilidad del clasificador (caso de prueba 1) |
+| CU2. Consultar el catálogo | Un artista o un título | Router → «catálogo»; llama a `buscar_en_catalogo` | Lista de canciones encontradas, sin inventar ninguna (caso 2) |
+| CU3. Responder la pregunta del agente | Un pedido sin letra, o una letra que el clasificador no reconoce con seguridad | Pide un fragmento o una línea más con `pedir_mas_informacion` | Una pregunta concreta; con la respuesta, vuelve a CU1 (caso 3) |
+| CU4. Pedido fuera de alcance | Algo que no es una canción | Router → «fuera de alcance»; no usa herramientas | Respuesta fija que explica qué puede hacer (caso 4) |
+| CU5. Ver cómo lo decidió | Abrir «Cómo lo decidió» o mirar los pasos mientras piensa | Envía cada paso en vivo y guarda el registro | Ruta, decisiones, herramientas, resultados, errores y modelo de cada paso |
+
 ## 3. Flujo del agente
+
+El diagrama también está como imagen en [`docs/diagramas/diagrama_flujo.png`](diagramas/diagrama_flujo.png).
 
 ```mermaid
 flowchart TD
-    U["Usuario en /agente (React)"] -->|POST /api/agente| V{"Validar conversación"}
+    U["Usuario en /agente (React)"] -->|POST /api/agente/en-vivo| V{"Validar conversación"}
     V -->|inválida| E422["422 con mensaje claro"]
     V -->|válida| R["Router: Gemini con salida JSON<br/>elige la ruta"]
     R -->|fuera_de_alcance| F["Respuesta fija:<br/>qué puede hacer el agente"]
@@ -43,7 +57,7 @@ flowchart TD
     D -->|pedir_mas_informacion| P["Pregunta al usuario"]
     D -->|responder| OK["Respuesta final"]
     D -->|más de 3 herramientas| LIM["Límite alcanzado"]
-    F & ERR & P & OK & LIM --> REG["Registro en logs/agente.jsonl<br/>y en la respuesta"]
+    F & ERR & P & OK & LIM --> REG["Registro en logs/agente.jsonl y en la respuesta<br/>cada paso se envía en vivo a la pantalla"]
 ```
 
 ## 4. Patrones de diseño agéntico
@@ -131,9 +145,10 @@ termina en un mensaje del usuario.
 - cada herramienta con sus argumentos y su resultado;
 - los errores, indicando si vienen del modelo o del servicio.
 
-La misma información vuelve en la respuesta de la API. La pantalla la muestra debajo de cada
-respuesta, en «Cómo lo decidió», como una línea de tiempo con cada paso, su tiempo y el modelo
-que respondió. Los registros de las pruebas de la sección 8 están copiados en
+La misma información vuelve en la respuesta de la API. Además, `POST /api/agente/en-vivo` envía
+cada paso apenas ocurre (NDJSON), y la pantalla lo muestra mientras el agente piensa («Ahora:
+Ejecutando identificar_cancion…»). Al terminar, «Cómo lo decidió» queda debajo de cada respuesta
+como una línea de tiempo con cada paso, su tiempo y el modelo que respondió. Los registros de las pruebas de la sección 8 están copiados en
 `docs/evidencias/`, porque `logs/` no se sube a Git.
 
 ## 7. Modelo de lenguaje
@@ -191,7 +206,7 @@ están en [`docs/evidencias/registros_problemas.jsonl`](evidencias/registros_pro
 
 ### 8.3 Pruebas automáticas
 
-`backend/tests/test_agente.py` y `backend/tests/test_modelo_gemini.py` suman **34 pruebas**. Usan
+`backend/tests/test_agente.py` y `backend/tests/test_modelo_gemini.py` suman **38 pruebas**. Usan
 un modelo y un servicio simulados, así que no gastan cuota.
 
 **Escenarios del agente:**
@@ -204,7 +219,7 @@ un modelo y un servicio simulados, así que no gastan cuota.
 **Registro, validación y endpoint:**
 - el contenido del registro;
 - la validación de la conversación;
-- el endpoint: 503 sin clave y 422 con una conversación inválida.
+- los endpoints: 503 sin clave, 422 con una conversación inválida y los pasos en vivo en orden.
 
 **Herramientas y adaptador:**
 - las llamadas HTTP de las herramientas;
@@ -212,7 +227,7 @@ un modelo y un servicio simulados, así que no gastan cuota.
   incluido el cambio al modelo de respaldo cuando uno agota su cuota o no responde, y la
   pausa del modelo que falló.
 
-Con las del primer parcial, pasan **301 pruebas**:
+Con las del primer parcial y las del modo reto, pasan **328 pruebas**:
 
 ```bash
 python -m pytest
