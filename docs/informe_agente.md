@@ -91,6 +91,15 @@ a un mensaje claro para el usuario.
 
 ![Diagrama de clases](diagramas/clases.png)
 
+### 3.4 Despliegue
+
+Todo corre en la PC del estudiante: el navegador descarga la aplicación desde Vite (puerto 5173) y
+llama a la API de Python con Uvicorn (puerto 8000), que tiene el agente, el modelo, `params.yaml`,
+`.env` y `logs/agente.jsonl`. PostgreSQL corre en Docker (puerto 5433). Lo único fuera de la PC es
+Gemini, en Google AI Studio, por HTTPS.
+
+![Diagrama de despliegue](diagramas/despliegue.png)
+
 ## 4. Patrones de diseño agéntico
 
 Se implementan dos patrones del enunciado en el mismo caso de uso, más un tercero dentro de los
