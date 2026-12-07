@@ -72,6 +72,15 @@ repite mientras Gemini pida una herramienta (máximo 3); los mensajes «NDJSON»
 
 ![Diagrama de secuencia](diagramas/secuencia.png)
 
+### 3.2 Componentes de la arquitectura
+
+El diagrama de componentes (Enterprise Architect) muestra cómo se reparte el agente: el frontend
+llama al router HTTP del agente; el Agente depende de la interfaz `ModeloDeLenguaje`, que implementa
+`ModeloGemini` (así las pruebas usan un modelo simulado), y usa las Herramientas, que llaman por HTTP
+al servicio de predicción y al catálogo del primer parcial. El Registro escribe `logs/agente.jsonl`.
+
+![Diagrama de componentes](diagramas/componentes.png)
+
 ## 4. Patrones de diseño agéntico
 
 Se implementan dos patrones del enunciado en el mismo caso de uso, más un tercero dentro de los
