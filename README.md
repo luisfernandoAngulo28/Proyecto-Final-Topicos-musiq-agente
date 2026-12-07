@@ -60,8 +60,8 @@ params.yaml             todos los parámetros del modelo y del NLP
 ### Windows (PowerShell)
 
 ```powershell
-git clone https://github.com/Clasificador-Musica-y-letra/identificador-canciones.git
-cd identificador-canciones
+git clone https://github.com/luisfernandoAngulo28/Proyecto-Final-Topicos-musiq-agente.git
+cd Proyecto-Final-Topicos-musiq-agente
 py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
@@ -75,8 +75,8 @@ Si PowerShell bloquea la activación del entorno, ejecuta una sola vez:
 ### Linux y macOS
 
 ```bash
-git clone https://github.com/Clasificador-Musica-y-letra/identificador-canciones.git
-cd identificador-canciones
+git clone https://github.com/luisfernandoAngulo28/Proyecto-Final-Topicos-musiq-agente.git
+cd Proyecto-Final-Topicos-musiq-agente
 python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
