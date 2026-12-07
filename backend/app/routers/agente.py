@@ -16,6 +16,7 @@ from pydantic import BaseModel
 from backend.app.agente.agente import atender, error_de_los_mensajes
 from backend.app.agente.herramientas import ServicioMusiq
 from backend.app.agente.modelo import ModeloDeLenguaje, ModeloGemini
+from backend.app.agente.modelo_local import ModeloConRespaldo, ModeloOllama
 from src.config import cargar_params
 
 load_dotenv()
@@ -51,15 +52,25 @@ def limites_del_agente() -> dict:
     return cargar_params()["agente"]
 
 
-def crear_modelo() -> ModeloGemini | None:
-    """Gemini si hay GEMINI_API_KEY en el entorno o en .env; si no, None."""
+def crear_modelo() -> ModeloDeLenguaje | None:
+    """Gemini si hay GEMINI_API_KEY; con `modelo_local.activo`, el modelo local de respaldo.
+
+    Sin clave de Gemini y con el modelo local activo, se usa solo el local. Sin ninguno, None.
+    """
+    limites = limites_del_agente()
+    local = limites.get("modelo_local") or {}
+    ollama = (
+        ModeloOllama(local["modelo"], local.get("url", "http://127.0.0.1:11434"),
+                     local.get("timeout", 120))
+        if local.get("activo") else None
+    )
     clave = os.getenv("GEMINI_API_KEY")
     if not clave:
-        return None
-    limites = limites_del_agente()
-    return ModeloGemini(
+        return ollama
+    gemini = ModeloGemini(
         limites["modelo"], clave, limites["timeout_modelo"], limites.get("modelos_respaldo", [])
     )
+    return ModeloConRespaldo(gemini, ollama) if ollama else gemini
 
 
 def modelo_del_agente(request: Request) -> ModeloDeLenguaje:
@@ -67,7 +78,8 @@ def modelo_del_agente(request: Request) -> ModeloDeLenguaje:
     if modelo is None:
         raise HTTPException(
             status.HTTP_503_SERVICE_UNAVAILABLE,
-            "El agente no está configurado: falta GEMINI_API_KEY en el archivo .env",
+            "El agente no está configurado: falta GEMINI_API_KEY en el archivo .env "
+            "(o activar modelo_local en params.yaml)",
         )
     return modelo
 

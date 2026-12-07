@@ -82,6 +82,11 @@ agente:                      # proyecto final: backend/app/agente/
   timeout_modelo: 30         # segundos de espera a Gemini
   timeout_servicio: 20       # segundos de espera a /api/predict; sin Docker, guardar el historial tarda ~10 s
   registro: logs/agente.jsonl
+  modelo_local:              # respaldo con Ollama si fallan todos los modelos de Gemini
+    activo: true             # necesita Ollama corriendo; si no está, solo se pierde este respaldo
+    modelo: qwen2.5:3b       # 1.5B solo acertaba el router; 3B pasa los 5 casos (CPU: 6 a 63 s)
+    url: http://127.0.0.1:11434
+    timeout: 120             # segundos; en CPU el modelo local es más lento
 
 # Canciones que siempre entran al catálogo, antes que las más vistas de Genius: las de la
 # demostración y los éxitos que ese ranking deja afuera por ser anteriores a la página o de otro
