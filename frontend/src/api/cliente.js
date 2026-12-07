@@ -40,8 +40,15 @@ async function pedir(ruta, { metodo = 'GET', json, formulario } = {}) {
   throw new Error(typeof detalle === 'string' ? detalle : 'La API rechazó el pedido.')
 }
 
+// El encabezado y la pantalla de progreso escuchan este evento para actualizar el XP.
+export const EVENTO_PROGRESO = 'musiq-progreso'
+const avisarProgreso = (datos) => {
+  window.dispatchEvent(new Event(EVENTO_PROGRESO))
+  return datos
+}
+
 export const predecir = (texto, origen) =>
-  pedir('/api/predict', { metodo: 'POST', json: { texto, origen } })
+  pedir('/api/predict', { metodo: 'POST', json: { texto, origen } }).then(avisarProgreso)
 
 export function predecirArchivo(archivo) {
   const formulario = new FormData()
@@ -50,7 +57,10 @@ export function predecirArchivo(archivo) {
 }
 
 export const responderEraEsta = (busquedaId, eraEsta) =>
-  pedir(`/api/historial/${busquedaId}/respuesta`, { metodo: 'PUT', json: { era_esta: eraEsta } })
+  pedir(`/api/historial/${busquedaId}/respuesta`, {
+    metodo: 'PUT',
+    json: { era_esta: eraEsta },
+  }).then(avisarProgreso)
 
 export const verHistorial = ({ filtro = 'todas', limite = 20, desde = 0 } = {}) =>
   pedir(`/api/historial?${new URLSearchParams({ filtro, limite, desde })}`)
@@ -72,3 +82,13 @@ export const verEstado = () => pedir('/api/health')
 // Proyecto final: el agente recibe la conversación completa ({ rol, texto }).
 export const conversarConAgente = (mensajes) =>
   pedir('/api/agente', { metodo: 'POST', json: { mensajes } })
+
+// Modo reto, XP, racha, misiones y clasificación.
+export const nuevoReto = () => pedir('/api/reto')
+
+export const terminarReto = (aciertos, total) =>
+  pedir('/api/retos', { metodo: 'POST', json: { aciertos, total } }).then(avisarProgreso)
+
+export const verProgreso = () => pedir('/api/progreso')
+
+export const verClasificacion = () => pedir('/api/clasificacion')

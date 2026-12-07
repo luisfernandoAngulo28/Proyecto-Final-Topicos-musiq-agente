@@ -1936,3 +1936,479 @@ a:hover {
     padding: 0 0.875rem;
   }
 }
+
+/* ---------- Juego: racha, reto, misiones y clasificación ---------- */
+.racha {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 2.25rem;
+  padding: 0 0.75rem;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
+}
+
+.racha:hover {
+  color: var(--text);
+}
+
+.racha-activa > svg:first-child {
+  color: #ff9f1c;
+}
+
+.racha-xp {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.125rem;
+  margin-left: 0.375rem;
+  color: var(--accent);
+}
+
+@media (max-width: 560px) {
+  .racha-xp {
+    display: none;
+  }
+}
+
+/* Reto */
+.reto-cabecera {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+}
+
+.reto-progreso {
+  flex: 1;
+  height: 1rem;
+  overflow: hidden;
+  background: var(--surface-2);
+  border-radius: 999px;
+}
+
+.reto-progreso > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  border-radius: 999px;
+  transition: width 0.3s ease-out;
+}
+
+.reto-vidas {
+  display: inline-flex;
+  gap: 0.125rem;
+  color: #ff4d6d;
+}
+
+.reto-pregunta {
+  font-size: clamp(1.75rem, 4vw, 2.25rem);
+}
+
+.reto-fragmento {
+  margin: 0;
+  padding: 1.25rem 1.5rem;
+  background: var(--surface);
+  border-left: 4px solid var(--accent);
+  border-radius: 0.5rem;
+  font-size: clamp(1.25rem, 3vw, 1.5rem);
+  font-style: italic;
+  line-height: 1.45;
+  white-space: pre-line;
+}
+
+.reto-opciones {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.reto-opcion {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 4.25rem;
+  padding: 0.625rem 0.875rem;
+  background: var(--surface);
+  border: 2px solid var(--line-strong);
+  border-radius: 0.75rem;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease-out, background 0.15s ease-out, transform 0.1s ease-out;
+}
+
+.reto-opcion:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+
+.reto-opcion:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.reto-opcion.elegida {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.reto-opcion.correcta {
+  border-color: var(--ok);
+  background: var(--ok-soft);
+}
+
+.reto-opcion.incorrecta {
+  border-color: #ff4d6d;
+  background: color-mix(in srgb, #ff4d6d 14%, transparent);
+}
+
+.reto-opcion.apagada {
+  opacity: 0.45;
+}
+
+.reto-opcion:disabled {
+  cursor: default;
+}
+
+.reto-opcion-tecla {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 1.625rem;
+  height: 1.625rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 0.375rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.reto-opcion-texto {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.reto-opcion-texto > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reto-opcion-texto span {
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+/* Pie fijo como en una lección: verde si acertó, rojo si no. */
+.reto {
+  padding-bottom: 7rem;
+}
+
+.reto-pie {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 10;
+  background: var(--pagina);
+  border-top: 1px solid var(--line);
+  transition: background 0.2s ease-out;
+}
+
+.reto-pie-bien {
+  background: color-mix(in srgb, var(--ok) 18%, var(--pagina));
+  border-color: transparent;
+}
+
+.reto-pie-mal {
+  background: color-mix(in srgb, #ff4d6d 18%, var(--pagina));
+  border-color: transparent;
+}
+
+.reto-pie-contenido {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  max-width: 65rem;
+  margin: 0 auto;
+  padding: 1.125rem clamp(1rem, 4vw, 2rem);
+}
+
+.reto-pie-mensaje {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+}
+
+.reto-pie-mensaje strong {
+  display: block;
+  font-size: 1.1875rem;
+}
+
+.reto-pie-bien .reto-pie-mensaje {
+  color: var(--ok);
+}
+
+.reto-pie-mal .reto-pie-mensaje {
+  color: #ff6b85;
+}
+
+.reto-pie-icono {
+  display: inline-grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.reto-pie-icono svg {
+  color: var(--pagina);
+}
+
+.reto-final {
+  align-items: center;
+  text-align: center;
+}
+
+.reto-final-icono {
+  display: inline-grid;
+  place-items: center;
+  width: 5.5rem;
+  height: 5.5rem;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-primario);
+}
+
+.reto-final-datos {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.reto-final-acciones {
+  justify-content: center;
+}
+
+/* Progreso */
+.datos-juego {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: 0.75rem;
+}
+
+.dato-juego {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+  padding: 1rem 1.25rem;
+  background: var(--surface);
+  border-radius: 0.5rem;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.dato-juego strong {
+  font-family: var(--display);
+  font-size: 1.75rem;
+  line-height: 1.1;
+}
+
+.dato-racha svg {
+  color: #ff9f1c;
+}
+
+.dato-xp svg,
+.dato-reto svg {
+  color: var(--accent);
+}
+
+.dato-reto:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.dato-reto strong {
+  font-size: 1.25rem;
+}
+
+.misiones {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mision {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+}
+
+.mision-icono {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--accent);
+}
+
+.mision-completa .mision-icono {
+  background: var(--accent);
+  color: var(--on-primario);
+}
+
+.mision-datos {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.375rem;
+  min-width: 0;
+}
+
+.mision-titulo {
+  color: var(--text);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.mision-completa .mision-titulo {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.ranking {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ranking-fila {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  padding: 0.625rem 0.5rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.ranking-yo {
+  background: var(--accent-soft);
+  border-radius: 0.5rem;
+}
+
+.ranking-posicion {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-weight: 800;
+}
+
+.ranking-1 {
+  background: #f5c518;
+  color: #000;
+}
+
+.ranking-2 {
+  background: #c0c7d0;
+  color: #000;
+}
+
+.ranking-3 {
+  background: #d08a4e;
+  color: #000;
+}
+
+.ranking-nombre {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.ranking-xp {
+  color: var(--accent);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Esqueletos de carga */
+.esqueleto {
+  border-radius: 0.5rem;
+  background: linear-gradient(90deg, var(--surface-2) 25%, var(--line-strong) 50%, var(--surface-2) 75%);
+  background-size: 200% 100%;
+  animation: brillo 1.2s ease-in-out infinite;
+}
+
+.esqueleto-barra {
+  height: 1rem;
+}
+
+.esqueleto-titulo {
+  width: 60%;
+  height: 2.5rem;
+}
+
+.esqueleto-opcion {
+  height: 4.25rem;
+}
+
+.esqueleto-fila {
+  height: 2.75rem;
+}
+
+.esqueleto-dato {
+  height: 6.5rem;
+}
+
+@keyframes brillo {
+  from {
+    background-position: 200% 0;
+  }
+
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .esqueleto {
+    animation: none;
+  }
+
+  .reto-progreso > span {
+    transition: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .reto-opciones {
+    grid-template-columns: 1fr;
+  }
+
+  .reto-pie .boton-principal {
+    width: 100%;
+  }
+
+  .reto {
+    padding-bottom: 11rem;
+  }
+}

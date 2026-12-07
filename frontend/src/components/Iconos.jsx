@@ -159,3 +159,51 @@ export const IconoNube = (props) => (
     <path d="M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6 9.5 4.25 4.25 0 0 0 7 18z" />
   </Icono>
 )
+
+export const IconoFuego = (props) => (
+  <Icono {...props}>
+    <path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.2 1-3.6 2.2-4.8.2 1.6 1 2.6 2 3.1C11 9 11 6 12 3z" />
+  </Icono>
+)
+
+export const IconoRayo = (props) => (
+  <Icono {...props}>
+    <path d="M13 3L5 13.5h6L10 21l8-10.5h-6z" />
+  </Icono>
+)
+
+export function IconoCorazon({ tamano = 22, lleno = true }) {
+  return (
+    <svg style={tamanoEnRem(tamano)} viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        d="M12 20.5s-7.5-4.6-9.2-9.3C1.7 8 3.6 4.5 7.1 4.5c2 0 3.3 1.1 4.9 3 1.6-1.9 2.9-3 4.9-3 3.5 0 5.4 3.5 4.3 6.7C19.5 15.9 12 20.5 12 20.5z"
+        fill={lleno ? 'currentColor' : 'none'}
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
+
+export const IconoTrofeo = (props) => (
+  <Icono {...props}>
+    <path d="M8 4h8v5a4 4 0 0 1-8 0z" />
+    <path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4" />
+    <path d="M12 13v4M8.5 20h7M10 17h4" />
+  </Icono>
+)
+
+export const IconoSonido = (props) => (
+  <Icono {...props}>
+    <path d="M4 10v4h4l5 4V6L8 10z" />
+    <path d="M16.5 8.5a5 5 0 0 1 0 7" />
+  </Icono>
+)
+
+export const IconoSilencio = (props) => (
+  <Icono {...props}>
+    <path d="M4 10v4h4l5 4V6L8 10z" />
+    <path d="M17 10l4 4M21 10l-4 4" />
+  </Icono>
+)

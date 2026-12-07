@@ -21,7 +21,7 @@ export default function BarraUltimaCancion() {
     }
   }, [])
 
-  if (!ultima || pathname === '/resultado') return null
+  if (!ultima || pathname === '/resultado' || pathname === '/reto') return null
   const { resultado } = ultima
 
   return (

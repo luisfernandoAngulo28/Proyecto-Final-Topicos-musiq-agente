@@ -24,6 +24,11 @@ uvicorn backend.app.main:app --reload
 | GET | `/api/auth/yo` | sí | Usuario de la sesión actual (Backend 1) |
 | GET | `/api/historial` | sí | Búsquedas del usuario (Backend 1) |
 | PUT | `/api/historial/{busqueda_id}/respuesta` | sí | Responde «¿Era esta?» (Backend 1) |
+| POST | `/api/agente` | no | Agente de IA del proyecto final (ver `docs/informe_agente.md`) |
+| GET | `/api/reto` | no | Preguntas del modo reto «¿Qué canción es?» |
+| POST | `/api/retos` | opcional | Guarda el resultado de un reto y suma XP |
+| GET | `/api/progreso` | sí | XP, racha y misiones del día |
+| GET | `/api/clasificacion` | opcional | Usuarios con más XP |
 
 **Sesión:** el token de `/api/auth/login` va en la cabecera
 `Authorization: Bearer <token>`. En `/api/predict` es opcional: sin token la búsqueda
@@ -248,3 +253,45 @@ Los dos devuelven el token, que vence a las 8 horas:
 
 Devuelve la búsqueda actualizada. Se puede volver a responder para corregir. 404 si la
 búsqueda no existe o es de otro usuario.
+
+## Juego: reto, XP, racha, misiones y clasificación
+
+El XP no se guarda aparte: se calcula con las búsquedas (10 XP cada una), las respuestas a
+«¿Era esta?» (5 XP) y los retos (10 XP por acierto). Los días se cuentan con la hora de
+Bolivia (UTC-4).
+
+**GET /api/reto** — 10 fragmentos del catálogo, cada uno con 4 canciones. Las opciones
+incorrectas son las que el clasificador considera más parecidas al fragmento, y se evitan los
+fragmentos que dicen el título. 503 si el modelo no está cargado.
+
+```json
+{"preguntas": [{"fragmento": "...", "correcta": 2,
+                "opciones": [{"titulo": "...", "artista": "..."}, ...]}],
+ "xp_por_acierto": 10}
+```
+
+**POST /api/retos** — `{"aciertos": 7, "total": 10}` (de 0 a 20 y sin superar el total; si
+no, 422). Sin cuenta devuelve el XP pero no lo guarda:
+
+```json
+{"xp": 70, "guardado": true}
+```
+
+**GET /api/progreso** (sesión obligatoria)
+
+```json
+{"xp": 170, "racha": 3, "activo_hoy": true,
+ "misiones": [{"id": "identificar", "titulo": "Identifica 3 canciones", "meta": 3,
+               "actual": 3, "completa": true}, ...]}
+```
+
+La racha cuenta los días seguidos con alguna búsqueda, respuesta o reto. Si hoy todavía no
+hubo actividad, sigue viva con la de ayer. Las misiones del día son `identificar`,
+`responder` y `reto`.
+
+**GET /api/clasificacion?limite=10** — muestra solo el nombre y la inicial del apellido.
+
+```json
+{"usuarios": [{"posicion": 1, "nombre": "Ana P.", "xp": 170, "soy_yo": true}],
+ "mi_posicion": 1}
+```

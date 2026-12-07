@@ -1,14 +1,17 @@
 import { Link, useLocation } from 'react-router-dom'
 
+import { useProgreso } from '../juego/useProgreso.js'
 import { useSesion } from '../sesion/SesionContext.jsx'
 import { useTema } from '../tema/useTema.js'
-import { IconoLuna, IconoSol, Logo } from './Iconos.jsx'
+import { IconoFuego, IconoLuna, IconoRayo, IconoSol, Logo } from './Iconos.jsx'
 
 const MENU = [
   { ruta: '/', texto: 'Buscar', activaEn: ['/', '/resultado', '/analizar'] },
   { ruta: '/agente', texto: 'Agente', activaEn: ['/agente'] },
+  { ruta: '/reto', texto: 'Reto', activaEn: ['/reto'] },
   { ruta: '/archivo', texto: 'Archivo', activaEn: ['/archivo'] },
   { ruta: '/historial', texto: 'Historial', activaEn: ['/historial'] },
+  { ruta: '/progreso', texto: 'Progreso', activaEn: ['/progreso'] },
   { ruta: '/metricas', texto: 'Métricas', activaEn: ['/metricas'] },
 ]
 
@@ -24,6 +27,7 @@ export default function Encabezado() {
   const { pathname } = useLocation()
   const { usuario, salir } = useSesion()
   const { tema, cambiarTema } = useTema()
+  const progreso = useProgreso()
   const etiquetaTema = tema === 'claro' ? 'Cambiar a modo oscuro' : 'Cambiar a modo claro'
 
   return (
@@ -57,6 +61,21 @@ export default function Encabezado() {
         </button>
         {usuario ? (
           <>
+            {progreso && (
+              <Link
+                to="/progreso"
+                className={`racha ${progreso.activo_hoy ? 'racha-activa' : ''}`}
+                title={`${progreso.racha} días seguidos · ${progreso.xp} XP`}
+                aria-label={`Racha de ${progreso.racha} días y ${progreso.xp} XP`}
+              >
+                <IconoFuego tamano={18} />
+                {progreso.racha}
+                <span className="racha-xp">
+                  <IconoRayo tamano={16} />
+                  {progreso.xp}
+                </span>
+              </Link>
+            )}
             <span className="avatar" aria-hidden="true">
               {iniciales(usuario.nombre)}
             </span>

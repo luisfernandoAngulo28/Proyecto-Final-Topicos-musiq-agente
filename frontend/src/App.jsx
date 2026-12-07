@@ -10,7 +10,9 @@ import Buscar from './pages/Buscar.jsx'
 import Historial from './pages/Historial.jsx'
 import Ingreso from './pages/Ingreso.jsx'
 import Metricas from './pages/Metricas.jsx'
+import Progreso from './pages/Progreso.jsx'
 import Resultado from './pages/Resultado.jsx'
+import Reto from './pages/Reto.jsx'
 
 export default function App() {
   const { pathname } = useLocation()
@@ -31,6 +33,8 @@ export default function App() {
             <Route path="/agente" element={<Agente />} />
             <Route path="/archivo" element={<Archivo />} />
             <Route path="/historial" element={<Historial />} />
+            <Route path="/reto" element={<Reto />} />
+            <Route path="/progreso" element={<Progreso />} />
             <Route path="/metricas" element={<Metricas />} />
             <Route path="/ingreso" element={<Ingreso />} />
             <Route path="*" element={<Navigate to="/" replace />} />
