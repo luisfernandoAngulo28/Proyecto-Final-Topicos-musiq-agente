@@ -29,6 +29,10 @@ bien ni recuerde la letra completa.
 
 ![Diagrama de casos de uso](diagramas/casos_uso.png)
 
+Los diagramas UML (casos de uso y actividad) están hechos en Enterprise Architect:
+[`docs/diagramas/Proyecto_Topicos.eap`](diagramas/Proyecto_Topicos.eap), paquete
+«Agente Musiq (proyecto final)».
+
 | Caso | Entrada del usuario | Qué hace el agente | Resultado verificable |
 |---|---|---|---|
 | CU1. Identificar una canción | Un fragmento de letra, aunque venga mezclado con el pedido | Router → «identificar»; llama a `identificar_cancion` con solo la letra | Canción, artista y probabilidad del clasificador (caso de prueba 1) |
@@ -39,7 +43,7 @@ bien ni recuerde la letra completa.
 
 ## 3. Flujo del agente
 
-El diagrama también está como imagen en [`docs/diagramas/diagrama_flujo.png`](diagramas/diagrama_flujo.png).
+El diagrama de actividad UML hecho en Enterprise Architect está en [`docs/diagramas/diagrama_flujo.png`](diagramas/diagrama_flujo.png); el de abajo es la misma idea en Mermaid, para verlo en GitHub.
 
 ```mermaid
 flowchart TD
