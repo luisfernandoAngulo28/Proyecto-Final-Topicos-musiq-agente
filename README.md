@@ -211,6 +211,13 @@ ollama serve
 
 Sin Ollama, el agente funciona igual con Gemini; solo se pierde ese respaldo.
 
+Para medir el router como un clasificador, con 16 mensajes etiquetados:
+
+```bash
+python -m backend.app.agente.evaluar_router            # con Gemini
+python -m backend.app.agente.evaluar_router --local    # con el modelo local
+```
+
 Las pruebas del agente usan modelos simulados: no necesitan clave, internet ni Ollama.
 
 ```bash

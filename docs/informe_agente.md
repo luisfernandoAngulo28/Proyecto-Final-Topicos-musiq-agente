@@ -15,12 +15,14 @@ en la arquitectura e iterativo. Los diagramas UML están en Enterprise Architect
 | Análisis | Diagrama de actividad del flujo y diagrama de secuencia del caso de prueba 1 | §3 y §3.1 |
 | Diseño | Patrones agénticos, diagramas de componentes, de clases y de despliegue | §3.2 a §3.4 y §4 |
 | Implementación | Código del agente, integración, decisión del modelo, límites, registro e instalación | §5 a §7 y README |
-| Pruebas | Matriz de 5 casos con Gemini real, registros de ejecución, prueba con el modelo local y 340 pruebas automáticas | §8 |
+| Pruebas | Matriz de 5 casos con Gemini real, registros de ejecución, evaluación del router, prueba con el modelo local y 349 pruebas automáticas | §8 |
 
 **Iteraciones:** (1) agente con router, especialistas y herramientas; (2) límites, validación y
 registro con los 5 casos de prueba; (3) fallos reales encontrados en las pruebas (tiempos de espera,
 cuota y saturación de Gemini, búsqueda por palabras completas); (4) pasos en vivo, «Cómo lo decidió»
-y mejoras de la interfaz; (5) modelo local de respaldo con Ollama, probado con los mismos 5 casos.
+y mejoras de la interfaz; (5) modelo local de respaldo con Ollama, probado con los mismos 5 casos;
+(6) ideas del material del curso: confianza del router con umbral, evaluación del router como
+clasificador y uso de tokens por ejecución.
 
 ## 1. Proyecto base
 
@@ -79,6 +81,7 @@ Los diagramas UML (casos de uso y actividad) están hechos en Enterprise Archite
   9. La ejecución queda en logs/agente.jsonl.
 - **Flujos alternativos:**
   - 3a. La conversación no es válida: responde 422 con un mensaje claro.
+  - 4b. El router no está seguro (confianza menor a 0,6): no adivina y pide una aclaración.
   - 5a. El pedido no trae letra: el agente pide un fragmento (CU3).
   - 6a. El clasificador devuelve confianza baja o el fragmento tiene menos de 3 palabras: no afirma la canción y pide otra línea (CU3).
   - 6b. El servicio de predicción no responde: «El servicio que identifica las canciones no está disponible en este momento».
@@ -133,6 +136,7 @@ Los diagramas UML (casos de uso y actividad) están hechos en Enterprise Archite
   4. El agente responde con un mensaje fijo: identifica canciones y consulta el catálogo.
 - **Flujos alternativos:**
   - 3a. El router devuelve una ruta desconocida: se trata como fuera de alcance.
+  - 3b. El mensaje no dice qué quiere (por ejemplo «hola»): el router da confianza baja y el agente pide una aclaración en lugar de la respuesta fija.
 - **Postcondiciones:** No se ejecutó ninguna herramienta; el registro guarda la ruta y el motivo.
 - **Verificación:** Caso de prueba 4.
 
@@ -219,8 +223,10 @@ especialistas.
 **Dónde:** `atender` y `_atender` en `backend/app/agente/agente.py`, con las instrucciones
 `INSTRUCCIONES_ROUTER` y el esquema `ESQUEMA_ROUTER`.
 
-Una primera llamada a Gemini clasifica la intención y devuelve un JSON con `ruta` y `motivo`. La
-ruta elige el flujo: el especialista `identificar`, el especialista `catalogo` o la respuesta de
+Una primera llamada al modelo clasifica la intención y devuelve un JSON con `ruta`, `motivo` y
+`confianza` (de 0 a 1). Si la confianza no llega al umbral (0,6 en `agente.umbral_router`), el
+router **no adivina**: pide una aclaración sin usar herramientas, como en el ejemplo de router del
+curso. La ruta elige el flujo: el especialista `identificar`, el especialista `catalogo` o la respuesta de
 fuera de alcance. Cada especialista tiene sus propias instrucciones y **solo las herramientas que
 necesita** (`ESPECIALISTAS`).
 
@@ -228,7 +234,8 @@ necesita** (`ESPECIALISTAS`).
 - evita llamar al clasificador con textos que no son letras de canciones;
 - da a cada especialista instrucciones cortas y una lista de herramientas pequeña, así se
   equivoca menos de herramienta;
-- resuelve lo que está fuera de alcance sin gastar más llamadas al modelo.
+- resuelve lo que está fuera de alcance sin gastar más llamadas al modelo;
+- se puede medir como un clasificador, con casos etiquetados (§8.4).
 
 ### 4.2 Tool use
 
@@ -257,6 +264,20 @@ El especialista **decide** (llamar una herramienta, pedir información o respond
 **observa** el resultado antes de volver a decidir. Por ejemplo: si `identificar_cancion`
 devuelve `confianza_baja`, no afirma la canción y pide otra línea de la letra.
 
+### 4.4 Cuándo no usar estos patrones
+
+| Patrón | No conviene cuando… | En este proyecto |
+|---|---|---|
+| Router y especialistas | Hay un solo tema y pocas herramientas; o los pedidos mezclan varias áreas y un router de una sola etiqueta deja una sin atender | Hay dos tareas distintas (identificar y catálogo) más lo que está fuera de alcance, y cada pedido trae una sola intención |
+| Tool use | El modelo puede responder solo, sin datos externos | La respuesta debe salir del clasificador real: el modelo de lenguaje no sabe qué canciones tiene el catálogo |
+| ReAct | La tarea es de un solo paso fijo; el ciclo solo agrega llamadas | El resultado decide el paso siguiente: con confianza baja hay que pedir más letra |
+
+**¿Por qué no un solo agente con todas las herramientas?** Con tres herramientas también
+funcionaría, y es lo primero que conviene probar. El router gana porque: (1) cada especialista
+tiene reglas propias que en un solo prompt se pisarían; (2) cada uno ve solo sus herramientas y se
+equivoca menos; (3) lo que está fuera de alcance se resuelve con una sola llamada; y (4) el router
+se puede medir como un clasificador. El precio es una llamada extra por pedido.
+
 ## 5. Decisión durante la ejecución
 
 El modelo de lenguaje decide en dos momentos:
@@ -274,7 +295,8 @@ El modelo de lenguaje decide en dos momentos:
 
 | Límite | Valor | Dónde |
 |---|---|---|
-| Mensajes por conversación | 10 | `agente.max_mensajes` en `params.yaml` |
+| Confianza mínima del router | 0,6: por debajo pide una aclaración y no usa herramientas | `agente.umbral_router` en `params.yaml` |
+| Mensajes por conversación | 10 | `agente.max_mensajes` |
 | Caracteres por mensaje | 1000 | `agente.max_caracteres` |
 | Llamadas a herramientas por pedido | 3; al pasarse responde «límite alcanzado» | `agente.max_herramientas` |
 | Espera al modelo y a la API | 30 s y 20 s | `agente.timeout_modelo` y `agente.timeout_servicio` |
@@ -290,8 +312,9 @@ termina en un mensaje del usuario.
 **Registro:** cada ejecución escribe una línea JSON en `logs/agente.jsonl`
 (`backend/app/agente/registro.py`) con:
 - id, fecha, entrada y duración;
-- la ruta elegida y el motivo que dio el router;
-- cada decisión;
+- la ruta elegida, el motivo y la confianza del router;
+- cada decisión y el modelo que la tomó (Gemini o el local);
+- las llamadas al modelo y los tokens de entrada y de salida de la ejecución;
 - cada herramienta con sus argumentos y su resultado;
 - los errores, indicando si vienen del modelo o del servicio.
 
@@ -381,7 +404,7 @@ están en [`docs/evidencias/registros_problemas.jsonl`](evidencias/registros_pro
 
 ### 8.3 Pruebas automáticas
 
-`backend/tests/test_agente.py`, `test_modelo_gemini.py` y `test_modelo_local.py` suman **50 pruebas**. Usan
+`backend/tests/test_agente.py`, `test_modelo_gemini.py` y `test_modelo_local.py` suman **59 pruebas**. Usan
 un modelo y un servicio simulados, así que no gastan cuota.
 
 **Escenarios del agente:**
@@ -390,7 +413,8 @@ un modelo y un servicio simulados, así que no gastan cuota.
 - el límite de 3 herramientas;
 - el modelo caído y la cuota agotada;
 - una ruta desconocida;
-- el paso de Gemini al modelo local, también a mitad de una conversación.
+- el paso de Gemini al modelo local, también a mitad de una conversación;
+- la confianza del router con su umbral, el uso de tokens y el evaluador del router.
 
 **Registro, validación y endpoint:**
 - el contenido del registro;
@@ -403,11 +427,33 @@ un modelo y un servicio simulados, así que no gastan cuota.
   incluido el cambio al modelo de respaldo cuando uno agota su cuota o no responde, y la
   pausa del modelo que falló.
 
-Con las del primer parcial y las del modo reto, pasan **340 pruebas**:
+Con las del primer parcial y las del modo reto, pasan **349 pruebas**:
 
 ```bash
 python -m pytest
 ```
+
+### 8.4 Evaluación del router como clasificador
+
+El router es, en el fondo, un clasificador, así que se mide como tal: 16 mensajes etiquetados
+([`backend/app/agente/casos_router.json`](../backend/app/agente/casos_router.json)), 9 de ellos
+**difíciles**, se comparan con el destino que elige el router (la ruta, o «aclaración» si la
+confianza no llega a 0,6).
+
+```bash
+python -m backend.app.agente.evaluar_router            # Gemini
+python -m backend.app.agente.evaluar_router --local    # modelo local de Ollama
+```
+
+| Modelo | Exactitud | Difíciles | Observación |
+|---|---|---|---|
+| Gemini (`gemini-3.5-flash-lite`) | 16/16 (100 %) | 9/9 | «hola» y «tengo una duda» con confianza 0,20: pidió aclaración |
+| Local (`qwen2.5:3b`) | 14/16 (88 %) | 7/9 | Los 2 fallos fueron aclaraciones, no rutas equivocadas: dudó con la letra completa y la canción en inglés |
+
+Resultados: [`docs/evidencias/evaluacion_router_gemini.json`](evidencias/evaluacion_router_gemini.json)
+y [`evaluacion_router_local.json`](evidencias/evaluacion_router_local.json). En la primera corrida
+con Gemini, «Ayúdame a encontrar una canción» fue a aclaración; se precisó en las instrucciones que
+un pedido de identificar sin letra va al especialista, que pide la letra, y quedó en 16/16.
 
 ## 9. Limitaciones
 
@@ -438,3 +484,16 @@ Durante el desarrollo se usó **Claude (Anthropic), mediante Claude Code**, para
 
 Los commits hechos con su ayuda llevan la línea `Co-Authored-By: Claude`. Cada parte fue
 revisada, ejecutada y probada por el autor, que puede explicar cada decisión en la defensa.
+
+## 11. Referencias
+
+- Anthropic (2024). *Building effective agents*. https://www.anthropic.com/engineering/building-effective-agents
+- Gullí, A. (2025). *Agentic Design Patterns*. Springer.
+- Jacobson, I., Booch, G. y Rumbaugh, J. (1999). *The Unified Software Development Process*. Addison-Wesley.
+- Kawaida, K. (2026). *Patrones de diseño agénticos* (material de la materia). https://github.com/kenjikv/patrones-agenticos
+- Ng, A. (2024). *Agentic design patterns*. DeepLearning.AI, The Batch.
+- Pedregosa, F. et al. (2011). Scikit-learn: Machine Learning in Python. *Journal of Machine Learning Research*, 12, 2825-2830.
+- Schick, T. et al. (2023). *Toolformer: Language Models Can Teach Themselves to Use Tools*. arXiv:2302.04761.
+- Yao, S. et al. (2022). *ReAct: Synergizing Reasoning and Acting in Language Models*. arXiv:2210.03629.
+- Google (2026). *Gemini API: Function calling*. https://ai.google.dev/gemini-api/docs/function-calling
+- Ollama (2026). *Ollama API*. https://github.com/ollama/ollama/blob/main/docs/api.md
