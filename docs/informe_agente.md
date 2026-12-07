@@ -131,18 +131,25 @@ termina en un mensaje del usuario.
 - cada herramienta con sus argumentos y su resultado;
 - los errores, indicando si vienen del modelo o del servicio.
 
-La misma información vuelve en la respuesta de la API, y la pantalla la muestra en «Registro de
-la ejecución».
+La misma información vuelve en la respuesta de la API. La pantalla la muestra debajo de cada
+respuesta, en «Cómo lo decidió», como una línea de tiempo con cada paso, su tiempo y el modelo
+que respondió. Los registros de las pruebas de la sección 8 están copiados en
+`docs/evidencias/`, porque `logs/` no se sube a Git.
 
 ## 7. Modelo de lenguaje
 
-**Gemini `gemini-3.8-flash`, de Google AI Studio**, con la clave en `GEMINI_API_KEY` (archivo
-`.env`, fuera de Git).
+**Gemini, de Google AI Studio**, con la clave en `GEMINI_API_KEY` (archivo `.env`, fuera de
+Git). El modelo principal es `gemini-3.8-flash`, con tres de respaldo en este orden:
+`gemini-3.7-flash`, `gemini-3.5-flash-lite` y `gemini-3.1-flash-lite` (`agente.modelo` y
+`agente.modelos_respaldo` en `params.yaml`).
 
 - **Por qué Gemini:** tiene un nivel gratuito suficiente para el proyecto.
 - **Por qué este modelo:** primero se configuró `gemini-4-neon`, pero respondió 429 con
   límite 0 en el nivel gratuito. `gemini-3.8-flash` sí respondió, y el router y las herramientas
   funcionaron con él.
+- **Por qué modelos de respaldo:** en el nivel gratuito cada modelo tiene su propia cuota diaria
+  y a veces se satura (sección 8.2). Si uno responde 429 o 5xx, el agente sigue con el siguiente.
+  El registro guarda qué modelo respondió cada paso.
 - **Un solo punto de contacto:** todo lo que depende de Gemini está en
   `backend/app/agente/modelo.py`. El agente usa las interfaces `ModeloDeLenguaje` y `Sesion`, y
   las pruebas las reemplazan por un modelo simulado.
@@ -151,8 +158,11 @@ la ejecución».
 
 ### 8.1 Casos reproducibles con Gemini real
 
-Cada caso se repite enviando la entrada en la pantalla **Agente** o con `POST /api/agente`. El
-registro completo de cada uno está en `logs/agente.jsonl`, con el id indicado.
+Cada caso se repite enviando la entrada en la pantalla **Agente** (las cuatro primeras están
+como botones) o con `POST /api/agente`. El registro de ejecución completo de cada caso, con el id
+indicado, está en [`docs/evidencias/registros_casos.jsonl`](evidencias/registros_casos.jsonl):
+una línea JSON por caso con la entrada, la ruta, cada decisión, cada herramienta con sus
+argumentos y su resultado, los errores y la respuesta.
 
 | # | Escenario | Entrada | Resultado esperado | Resultado observado | Registro |
 |---|---|---|---|---|---|
@@ -168,7 +178,8 @@ la diferencia está dentro de los 2 puntos que varía según cómo se reparten l
 
 ### 8.2 Problemas que encontraron estas pruebas
 
-Repetir los casos con el registro permitió encontrar y corregir cinco problemas:
+Repetir los casos con el registro permitió encontrar y corregir cinco problemas. Sus registros
+están en [`docs/evidencias/registros_problemas.jsonl`](evidencias/registros_problemas.jsonl).
 
 | Registro | Qué pasó | Corrección |
 |---|---|---|
@@ -210,7 +221,11 @@ python -m pytest
 ## 9. Limitaciones
 
 - **Tiempo de respuesta:** con el nivel gratuito de Gemini, las respuestas tardaron entre 3 y
-  28 s; el router solo, entre 3 y 6 s.
+  28 s cuando el modelo principal respondía. Cuando hay modelos caídos, el primer pedido tarda
+  más (entre 60 y 100 s el 6 de diciembre de 2026), porque espera a cada uno antes de pasar al
+  siguiente. Después los deja en pausa y los pedidos siguientes tardan unos segundos. Por eso,
+  antes de una demostración conviene hacer una consulta de prueba, y la pantalla muestra los
+  segundos que lleva pensando.
 - **Disponibilidad de Gemini:** en el nivel gratuito, `gemini-3.8-flash` permite 20 pedidos por
   día, y cada conversación usa entre 2 y 4 (registro `5f6a59def3cc`: 429 por cuota diaria). Por
   eso hay modelos de respaldo, cada uno con su propia cuota. A veces Gemini responde 503 por alta

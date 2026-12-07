@@ -197,7 +197,8 @@ internet, y necesita permiso para usar el micrófono.
 3. **Abre** http://localhost:5173/agente y prueba los pedidos de ejemplo.
 
 El modelo de lenguaje, los límites y los tiempos de espera están en la sección `agente` de
-`params.yaml`. Cada ejecución queda en `logs/agente.jsonl` (no se sube a Git).
+`params.yaml`. Cada ejecución queda en `logs/agente.jsonl` (no se sube a Git); los registros de
+los casos de prueba del informe están en `docs/evidencias/`.
 
 Las pruebas del agente usan un modelo simulado: no necesitan clave ni internet.
 
