@@ -7,7 +7,7 @@
 
 El trabajo siguió el Proceso Unificado de Desarrollo de Software: guiado por casos de uso, centrado
 en la arquitectura e iterativo. Los diagramas UML están en Enterprise Architect
-([`docs/diagramas/Proyecto_Topicos.eap`](diagramas/Proyecto_Topicos.eap)).
+([`Proyecto_Topicos.eap`](diagramas/Proyecto_Topicos.eap)).
 
 | Flujo de trabajo | Artefactos | Dónde está |
 |---|---|---|
@@ -51,7 +51,7 @@ bien ni recuerde la letra completa.
 ![Diagrama de casos de uso](diagramas/casos_uso.png)
 
 Los diagramas UML (casos de uso y actividad) están hechos en Enterprise Architect:
-[`docs/diagramas/Proyecto_Topicos.eap`](diagramas/Proyecto_Topicos.eap), paquete
+[`Proyecto_Topicos.eap`](diagramas/Proyecto_Topicos.eap), paquete
 «Agente Musiq (proyecto final)».
 
 | Caso | Entrada del usuario | Qué hace el agente | Resultado verificable |
@@ -152,11 +152,11 @@ Los diagramas UML (casos de uso y actividad) están hechos en Enterprise Archite
 - **Flujos alternativos:**
   - 1a. La conexión se corta antes de terminar: la pantalla lo avisa y ofrece Reintentar.
 - **Postcondiciones:** El mismo registro, con el mismo id, está en logs/agente.jsonl.
-- **Verificación:** Todos los casos: cada uno tiene su registro en docs/evidencias/.
+- **Verificación:** Todos los casos: cada uno tiene su registro de ejecución con su id.
 
 ## 3. Flujo del agente
 
-El diagrama de actividad UML hecho en Enterprise Architect está en [`docs/diagramas/diagrama_flujo.png`](diagramas/diagrama_flujo.png); el de abajo es la misma idea en Mermaid, para verlo en GitHub.
+El diagrama de actividad UML hecho en Enterprise Architect está en [`diagrama_flujo.png`](diagramas/diagrama_flujo.png); el de abajo es la misma idea en Mermaid, para verlo en GitHub.
 
 ```mermaid
 flowchart TD
@@ -322,7 +322,7 @@ La misma información vuelve en la respuesta de la API. Además, `POST /api/agen
 cada paso apenas ocurre (NDJSON), y la pantalla lo muestra mientras el agente piensa («Ahora:
 Ejecutando identificar_cancion…»). Al terminar, «Cómo lo decidió» queda debajo de cada respuesta
 como una línea de tiempo con cada paso, su tiempo y el modelo que respondió. Los registros de las pruebas de la sección 8 están copiados en
-`docs/evidencias/`, porque `logs/` no se sube a Git.
+el repositorio como [evidencias](evidencias/), porque `logs/` no se sube a Git.
 
 ## 7. Modelo de lenguaje
 
@@ -353,7 +353,7 @@ herramientas, pero sí siguen una salida JSON con esquema: el modelo local elige
 herramienta de una lista cerrada.
 
 Se probaron dos modelos con los mismos 5 casos, solo con el procesador. Registros:
-[`docs/evidencias/registros_modelo_local.jsonl`](evidencias/registros_modelo_local.jsonl).
+[`registros_modelo_local.jsonl`](evidencias/registros_modelo_local.jsonl).
 
 | Caso | qwen2.5:1.5b | qwen2.5:3b (elegido) |
 |---|---|---|
@@ -373,7 +373,7 @@ resolvió el modelo local solo (router, herramienta y respuesta) en 47,6 s. Se a
 
 Cada caso se repite enviando la entrada en la pantalla **Agente** (las cuatro primeras están
 como botones) o con `POST /api/agente`. El registro de ejecución completo de cada caso, con el id
-indicado, está en [`docs/evidencias/registros_casos.jsonl`](evidencias/registros_casos.jsonl):
+indicado, está en [`registros_casos.jsonl`](evidencias/registros_casos.jsonl):
 una línea JSON por caso con la entrada, la ruta, cada decisión, cada herramienta con sus
 argumentos y su resultado, los errores y la respuesta.
 
@@ -392,7 +392,7 @@ la diferencia está dentro de los 2 puntos que varía según cómo se reparten l
 ### 8.2 Problemas que encontraron estas pruebas
 
 Repetir los casos con el registro permitió encontrar y corregir cinco problemas. Sus registros
-están en [`docs/evidencias/registros_problemas.jsonl`](evidencias/registros_problemas.jsonl).
+están en [`registros_problemas.jsonl`](evidencias/registros_problemas.jsonl).
 
 | Registro | Qué pasó | Corrección |
 |---|---|---|
@@ -450,7 +450,7 @@ python -m backend.app.agente.evaluar_router --local    # modelo local de Ollama
 | Gemini (`gemini-3.5-flash-lite`) | 16/16 (100 %) | 9/9 | «hola» y «tengo una duda» con confianza 0,20: pidió aclaración |
 | Local (`qwen2.5:3b`) | 14/16 (88 %) | 7/9 | Los 2 fallos fueron aclaraciones, no rutas equivocadas: dudó con la letra completa y la canción en inglés |
 
-Resultados: [`docs/evidencias/evaluacion_router_gemini.json`](evidencias/evaluacion_router_gemini.json)
+Resultados: [`evaluacion_router_gemini.json`](evidencias/evaluacion_router_gemini.json)
 y [`evaluacion_router_local.json`](evidencias/evaluacion_router_local.json). En la primera corrida
 con Gemini, «Ayúdame a encontrar una canción» fue a aclaración; se precisó en las instrucciones que
 un pedido de identificar sin letra va al especialista, que pide la letra, y quedó en 16/16.

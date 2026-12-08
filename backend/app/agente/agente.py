@@ -1,6 +1,6 @@
 """Agente «Encuentra tu canción».
 
-Patrones (ver docs/informe_agente.md):
+Patrones (ver el informe del agente):
 1. Router y especialistas: una primera llamada al modelo clasifica la intención y elige
    el flujo: identificar una canción, consultar el catálogo o rechazar el pedido.
 2. Tool use: cada especialista pide herramientas con argumentos definidos y usa su

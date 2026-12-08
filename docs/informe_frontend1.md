@@ -11,7 +11,7 @@
 
 > **Con qué datos están medidos los resultados.** Las secciones 1 a 3 se midieron antes de que
 > existiera el catálogo real, con las 10 canciones inventadas de `data/ejemplo/letras_ejemplo.csv`:
-> 104 fragmentos para entrenar y 26 para probar, con la división de `docs/informe_backend1.md`
+> 104 fragmentos para entrenar y 26 para probar, con la división del informe de Backend 1
 > (sección 6.3). Cada fragmento de prueba vale casi 4 puntos, así que esas cifras solo indican qué
 > revisar. Las secciones 4 y 7 ya usan el catálogo real de 500 canciones.
 
@@ -173,7 +173,7 @@ pasadas con distinta semilla.
   en prueba, mientras que con palabras llega a 69,2 %. Con tan pocos datos, la validación cruzada
   no separa bien las variantes.
 - **Búsqueda literal:** con texto limpio gana por un fragmento, lo que no permite concluir nada.
-  Con errores se invierte. Era la hipótesis pendiente en `docs/informe_backend1.md` (sección 6.4),
+  Con errores se invierte. Era la hipótesis pendiente en el informe de Backend 1 (sección 6.4),
   y el catálogo real la confirma (sección 4.4).
 
 ---
@@ -244,7 +244,7 @@ que aprendió toda la letra y combina las dos señales (sección 7.3).
 
 - **TF-IDF aguanta mejor los errores que la búsqueda literal.** Con todos los errores a la vez,
   la búsqueda literal baja de 40,6 % a 30,6 %, y la ventaja del modelo crece de 11 a 14 puntos. Se
-  confirma la hipótesis de `docs/informe_backend1.md` (sección 6.4).
+  confirma la hipótesis del informe de Backend 1 (sección 6.4).
 - **Sin tildes casi no cambia**, porque el stem las quita igual.
 - **Los n-gramas de caracteres no ganan con el catálogo real.** Con letras cambiadas, Naive Bayes
   logra 44,7 % con caracteres contra 49,0 % con palabras 1–2, y KNN 42,9 % contra 46,1 %. Con las

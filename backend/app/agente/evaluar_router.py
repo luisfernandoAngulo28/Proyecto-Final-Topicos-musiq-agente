@@ -5,7 +5,7 @@
     python -m backend.app.agente.evaluar_router --umbral 0.8
 
 Compara el destino efectivo (la ruta elegida, o «aclaracion» si la confianza no alcanza el
-umbral) con el esperado en `casos_router.json`. Guarda el resultado en docs/evidencias/.
+umbral) con el esperado en `casos_router.json`. Guarda el resultado con las evidencias del informe.
 """
 
 import argparse

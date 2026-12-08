@@ -25,7 +25,7 @@ Este repositorio es individual (Luis Fernando Angulo). Parte del primer parcial,
 tag `primer-parcial`, y le agrega un agente en la pestaña **Agente**: el usuario conversa, un
 router elige la ruta y los especialistas usan el clasificador (`POST /api/predict`) y el
 catálogo como herramientas. Diseño, patrones y matriz de pruebas:
-[docs/informe_agente.md](docs/informe_agente.md). Cómo levantarlo:
+[informe del agente](docs/informe_agente.md). Cómo levantarlo:
 [Levantar el agente](#levantar-el-agente).
 
 ## Estructura del repositorio
@@ -198,7 +198,7 @@ internet, y necesita permiso para usar el micrófono.
 
 El modelo de lenguaje, los límites y los tiempos de espera están en la sección `agente` de
 `params.yaml`. Cada ejecución queda en `logs/agente.jsonl` (no se sube a Git); los registros de
-los casos de prueba del informe están en `docs/evidencias/`.
+los casos de prueba del informe están en las [evidencias](docs/evidencias/).
 
 **Modelo local de respaldo (opcional):** si fallan todos los modelos de Gemini, el agente sigue
 con un modelo local en [Ollama](https://ollama.com). Con `modelo_local.activo: true` en

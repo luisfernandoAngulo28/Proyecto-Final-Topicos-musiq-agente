@@ -15,7 +15,7 @@ con sus commits y pull requests en el historial de Git.
 Ramas `frontend1-daniel` (aplicación), `frontend1-daniel-modelo` (modelo),
 `frontend1-daniel-informe` (informe), `frontend1-daniel-correcciones` (correcciones) y
 `frontend1-daniel-canciones-demo` (catálogo de 500 canciones) · detalle técnico en
-[docs/informe_frontend1.md](docs/informe_frontend1.md).
+[informe de Frontend 1](docs/informe_frontend1.md).
 
 - **Aplicación:** base de React + Vite (rutas, cliente de la API, sesión y tema claro y
   oscuro); búsqueda por texto y por voz con la Web Speech API; resultado con candidatas y
@@ -35,7 +35,7 @@ Ramas `frontend1-daniel` (aplicación), `frontend1-daniel-modelo` (modelo),
   final con toda la letra y aviso de confianza baja por parecido
   (`backend/app/prediccion.py`).
 - **Presentación:** diapositivas finales con las cifras del catálogo real y notas para el
-  expositor (`docs/presentacion_musiq.pptx`).
+  expositor (`presentacion_musiq.pptx`).
 - **Pull requests:** [#7](https://github.com/Clasificador-Musica-y-letra/identificador-canciones/pull/7),
   [#9](https://github.com/Clasificador-Musica-y-letra/identificador-canciones/pull/9),
   [#11](https://github.com/Clasificador-Musica-y-letra/identificador-canciones/pull/11),
@@ -50,7 +50,7 @@ Ramas `frontend1-daniel` (aplicación), `frontend1-daniel-modelo` (modelo),
 
 ## Frontend 2
 
-Rama `frontend2-julio` · detalle técnico en [docs/informe_frontend2.md](docs/informe_frontend2.md).
+Rama `frontend2-julio` · detalle técnico en [informe de Frontend 2](docs/informe_frontend2.md).
 
 - **Aplicación:** pantallas de ingreso y registro (`/ingreso`), historial con filtros,
   paginación y cambio de respuesta «¿Era esta?» (`/historial`), vista interactiva del
@@ -71,7 +71,7 @@ Rama `frontend2-julio` · detalle técnico en [docs/informe_frontend2.md](docs/i
 ## Backend 1
 
 Rama `backend1-fernando-angulo` · detalle técnico en
-[docs/informe_backend1.md](docs/informe_backend1.md).
+[informe de Backend 1](docs/informe_backend1.md).
 
 - **Aplicación:** PostgreSQL 16 con Docker Compose; tablas de usuarios y búsquedas
   (SQLAlchemy); registro y login con bcrypt y JWT de 8 horas (`/api/auth/registro`,
@@ -91,7 +91,7 @@ Rama `backend1-fernando-angulo` · detalle técnico en
 
 ## Backend 2
 
-Rama `backend-2` · endpoints documentados en [docs/api.md](docs/api.md).
+Rama `backend-2` · endpoints documentados en [documentación de la API](docs/api.md).
 
 - **Aplicación:** API con FastAPI (CORS, Swagger en `/api/docs`, `/api/health`); carga de
   `models/model.joblib` al iniciar; `POST /api/predict` con las 5 candidatas, la frase más

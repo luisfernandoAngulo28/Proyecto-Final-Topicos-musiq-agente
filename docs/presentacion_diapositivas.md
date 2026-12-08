@@ -136,7 +136,7 @@ flowchart LR
 ### 3. Líneas Base de Comparación
 * **Siempre la misma canción:** 0,7 % top-1.
 * **Búsqueda literal:** palabras exactas en común, 36,6 % top-1.
-* **Modelo final:** 40,0 % top-1, 50,6 % top-5 y 41,4 % de artista (cifras de `docs/informe_frontend2.md`, 500 canciones).
+* **Modelo final:** 40,0 % top-1, 50,6 % top-5 y 41,4 % de artista (cifras del informe de Frontend 2, 500 canciones).
 
 > 🗣️ **Notas del expositor:**  
 > "El modelo que queda se elige por validación cruzada, no por preferencia. Supera a las dos líneas base, aunque la búsqueda literal queda cerca. La frase más parecida que muestra la app se calcula aparte, con similitud coseno, sea cual sea el modelo ganador."

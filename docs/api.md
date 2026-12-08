@@ -24,7 +24,7 @@ uvicorn backend.app.main:app --reload
 | GET | `/api/auth/yo` | sí | Usuario de la sesión actual (Backend 1) |
 | GET | `/api/historial` | sí | Búsquedas del usuario (Backend 1) |
 | PUT | `/api/historial/{busqueda_id}/respuesta` | sí | Responde «¿Era esta?» (Backend 1) |
-| POST | `/api/agente` | no | Agente de IA del proyecto final (ver `docs/informe_agente.md`) |
+| POST | `/api/agente` | no | Agente de IA del proyecto final (ver el [informe del agente](informe_agente.md)) |
 | POST | `/api/agente/en-vivo` | no | El mismo agente, enviando cada paso apenas ocurre (NDJSON) |
 | GET | `/api/reto` | no | Preguntas del modo reto «¿Qué canción es?» |
 | POST | `/api/retos` | opcional | Guarda el resultado de un reto y suma XP |

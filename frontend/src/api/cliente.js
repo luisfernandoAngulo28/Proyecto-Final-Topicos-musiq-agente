@@ -1,5 +1,5 @@
 // Cliente de la API: arma los pedidos y convierte los errores en mensajes para mostrar.
-// Las rutas, los cuerpos y los errores están en docs/api.md.
+// Las rutas, los cuerpos y los errores están en la documentación de la API.
 
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8000'
 const CLAVE_TOKEN = 'token-de-sesion'
