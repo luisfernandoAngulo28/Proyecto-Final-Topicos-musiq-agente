@@ -2453,3 +2453,195 @@ a:hover {
     animation: none;
   }
 }
+
+/* Diagrama del flujo del agente: en qué etapa va el mensaje. */
+.flujo-agente {
+  margin: 0.25rem 0 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.flujo-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 0.25rem 1.25rem;
+}
+
+.flujo-etapa {
+  position: relative;
+  display: flex;
+}
+
+/* Flecha hacia la siguiente etapa. */
+.flujo-etapa:not(:last-child)::after {
+  content: '→';
+  position: absolute;
+  right: -1.05rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.flujo-caja {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.15rem;
+  min-width: 5.5rem;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--surface-2);
+  font-size: 0.8rem;
+  line-height: 1.25;
+  transition: border-color 0.3s, background 0.3s, opacity 0.3s;
+}
+
+.flujo-detalle {
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
+.flujo-hecho .flujo-caja {
+  border-color: var(--ok);
+  background: var(--ok-soft);
+}
+
+.flujo-hecho .flujo-caja strong::before {
+  content: '✓ ';
+  color: var(--ok);
+}
+
+.flujo-activo .flujo-caja {
+  border-color: var(--warn);
+  background: var(--warn-soft);
+  animation: flujo-pulso 1.2s ease-in-out infinite;
+}
+
+.flujo-activo .flujo-caja strong::before {
+  content: '● ';
+  color: var(--warn);
+}
+
+.flujo-error .flujo-caja {
+  border-color: var(--warn);
+}
+
+.flujo-saltado .flujo-caja {
+  opacity: 0.35;
+  border-style: dashed;
+}
+
+.flujo-pendiente .flujo-caja {
+  opacity: 0.6;
+}
+
+.flujo-ramas {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  margin-top: 0.1rem;
+}
+
+.flujo-rama {
+  padding: 0 0.35rem;
+  border-radius: 6px;
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+
+.flujo-rama-elegida {
+  background: var(--accent);
+  color: var(--on-primario, #000);
+  font-weight: 700;
+}
+
+:root[data-tema='claro'] .flujo-rama-elegida {
+  color: #ffffff;
+}
+
+.flujo-rama-descartada {
+  text-decoration: line-through;
+  opacity: 0.5;
+}
+
+.flujo-bucle {
+  margin: 0.5rem 0 0;
+  font-size: 0.8rem;
+  color: var(--accent);
+}
+
+.flujo-explicacion {
+  margin-top: 0.5rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+@keyframes flujo-pulso {
+  50% {
+    box-shadow: 0 0 0 4px var(--warn-soft);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flujo-activo .flujo-caja {
+    animation: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .flujo-lista {
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .flujo-etapa:not(:last-child)::after {
+    content: '↓';
+    right: auto;
+    left: 1rem;
+    top: auto;
+    bottom: -1.05rem;
+    transform: none;
+  }
+
+  .flujo-caja {
+    width: 100%;
+  }
+}
+
+/* Segunda fila del diagrama: lo que pasa después del router. */
+.flujo-segunda {
+  margin-top: 0.6rem;
+  padding-left: 1.5rem;
+  position: relative;
+}
+
+.flujo-segunda::before {
+  content: '↳';
+  position: absolute;
+  left: 0.2rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+}
+
+@media (max-width: 560px) {
+  .flujo-segunda {
+    margin-top: 1rem;
+    padding-left: 0;
+  }
+
+  .flujo-segunda::before {
+    content: '↓';
+    left: 1rem;
+    top: -1.05rem;
+    transform: none;
+  }
+}

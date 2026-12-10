@@ -5,6 +5,7 @@ import { conversarConAgenteEnVivo } from '../api/cliente.js'
 import { anchoDeBarra, porcentaje } from '../busqueda.js'
 import { IconoMicrofono } from '../components/Iconos.jsx'
 import Caratula from '../components/Caratula.jsx'
+import FlujoAgente from '../components/FlujoAgente.jsx'
 import Microfono from '../components/Microfono.jsx'
 
 const MAX_MENSAJES = 10 // agente.max_mensajes en params.yaml
@@ -217,6 +218,7 @@ function Registro({ datos }) {
       </div>
       <details className="registro-agente">
         <summary>Cómo lo decidió · registro {datos.id}</summary>
+        <FlujoAgente pasos={datos.pasos} terminado accionFinal={datos.accion} />
         <LineaDeTiempo pasos={datos.pasos} />
       </details>
     </div>
@@ -352,6 +354,7 @@ export default function Agente() {
                   Pensando… {segundosEspera > 0 ? `(${segundosEspera} s)` : ''}
                 </span>
               </span>
+              <FlujoAgente pasos={pasosEnVivo} />
               <LineaDeTiempo pasos={pasosEnVivo} actividad={actividadActual(pasosEnVivo)} />
               {segundosEspera >= 15 && pasosEnVivo.length === 0 && (
                 <span className="nota">
